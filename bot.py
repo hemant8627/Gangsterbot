@@ -62,7 +62,7 @@ async def balance(ctx):
         color = 0x2ecc71
 
     embed = dc.Embed(title=f"💰 {ctx.author.display_name} ka Balance", color=color)
-    embed.add_field(name="🪙 Coins", value=f"{u.get('coins', 0)}", inline=True)
+    embed.add_field(name="🪙 G-Coins", value=f"{u.get('coins', 0)}", inline=True)
     embed.add_field(name="🏆 Rank", value=f"{rank}", inline=True)
     embed.add_field(name="🔫 Weapon", value=f"{u.get('weapon', 'None')}", inline=True)
     embed.add_field(name="🏪 Business", value=f"{u.get('business', 'None')}", inline=True)
