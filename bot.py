@@ -60,6 +60,7 @@ async def daily(ctx):
     await ctx.send(f"{ctx.author.mention} Roz ka hafta mil gaya! +500 coins")
 
 @bot.command()
+@commands.cooldown(1, 3600, commands.BucketType.user)
 async def work(ctx):
     u = get_user(ctx.author.id)
     earn = random.randint(100, 400)
