@@ -52,6 +52,7 @@ async def balance(ctx):
     await ctx.send(f"{ctx.author.mention} Coins: {u['coins']} | Rank: {u['role']} | Weapon: {u['weapon']} | Business: {u['business']} | Territory: {u['territory']}")
 
 @bot.command()
+@commands.cooldown(1, 86400, commands.BucketType.user)
 async def daily(ctx):
     u = get_user(ctx.author.id)
     u['coins'] += 500
@@ -181,5 +182,11 @@ async def leaderboard(ctx):
 async def helpme(ctx):
     await ctx.send("GANGSTER BOT\n!balance - Paisa dekh\n!daily - Roz ka hafta\n!work - Kaam kar\n!crime - Chori kar\n!lawyer - Jail se bahar\n!rob @banda - Loot le\n!shop - Dukaan\n!buy - Kharid\n!collect - Business ka paisa le\n!gangwar - Gang War\n!leaderboard - Top Don")
 print("TOKEN CHECK:", bool(os.getenv('DISCORD_TOKEN')), len(os.getenv('DISCORD_TOKEN') or ''))
+@bot.event
+async def on_command_error(ctx, error):
+    if isinstance(error, commands.CommandOnCooldown):
+        hours = int(error.retry_after // 3600)
+        minutes = int((error.retry_after % 3600) // 60)
+        await ctx.send(f"Abhi nahi bhai! {hours} ghante {minutes} min baad aana.")
 bot.run(os.getenv('DISCORD_TOKEN'))
 
