@@ -140,7 +140,15 @@ async def give(ctx, member: dc.Member = None, amount: int = 0):
     v['coins'] += amount
     save()
     await ctx.send(f"💸 {ctx.author.mention} ne {member.mention} ko **{amount} G-Coins** diye! Ab tere paas {u['coins']} bache hain.")
-
+@bot.command()
+async def setbusiness(ctx, member: dc.Member = None, item: str = None):
+    if ctx.author.id != ctx.guild.owner.id:
+        await ctx.send("Ye sirf Server Owner kar sakta hai!")
+        return
+    u = get_user(member.id)
+    u['business'] = item
+    save()
+    await ctx.send(f"{member.mention} ko {item} wapas de diya!")
 @bot.command()
 async def shop(ctx):
     embed = dc.Embed(title="🛒 GANGSTER SHOP", description="Apna paisa sahi jagah lagao, Chotu se Don bano! 💪", color=0xf1c40f)
