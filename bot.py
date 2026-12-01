@@ -1,4 +1,4 @@
-import 【entity-discord¦canonical_name=Discord】
+import discord
 from 【entity-discord¦canonical_name=Discord】.ext import commands
 import os, json, random
 from flask import Flask
