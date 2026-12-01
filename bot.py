@@ -120,6 +120,26 @@ async def lawyer(ctx):
     u['jail'] = 0
     save()
     await ctx.send(f"Lawyer ne {ctx.author.mention} ko jail se bahar nikal diya! -1000 coins")
+@bot.command()
+async def give(ctx, member: dc.Member = None, amount: int = 0):
+    if member is None:
+        await ctx.send("Kisko dega? Aise likh: `!give @Banda 500`")
+        return
+    if member.id == ctx.author.id:
+        await ctx.send("Khud ko hi dega kya? 😂 Kisi aur ko de.")
+        return
+    if amount <= 0:
+        await ctx.send("0 ya minus coins nahi de sakta! Sahi amount likh: `!give @Banda 500`")
+        return
+    u = get_user(ctx.author.id)
+    v = get_user(member.id)
+    if u['coins'] < amount:
+        await ctx.send(f"Tere paas sirf {u['coins']} coins hain! Itne de nahi sakta.")
+        return
+    u['coins'] -= amount
+    v['coins'] += amount
+    save()
+    await ctx.send(f"💸 {ctx.author.mention} ne {member.mention} ko **{amount} G-Coins** diye! Ab tere paas {u['coins']} bache hain.")
 
 @bot.command()
 async def shop(ctx):
