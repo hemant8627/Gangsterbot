@@ -281,10 +281,21 @@ async def leaderboard(ctx):
     for i, (uid, d) in enumerate(top, 1):
         msg += f"{i}. <@{uid}> - {d['coins']} coins - {d['role']}\n"
     await ctx.send(msg)
-
+@bot.command()
+async def give(ctx, member: discord.Member = None, amount: int = None):
+    if ctx.author.id != OWNER_ID:
+        await ctx.send("Tu Owner nahi hai! Ye sirf Owner chala sakta hai.")
+        return
+    if member is None or amount is None:
+        await ctx.send("Aise likh: !give @Banda 5000")
+        return
+    u = get_user(member.id)
+    u['coins'] += amount
+    save()
+    await ctx.send(f"Done! {member.mention} ko {amount} coins mil gaye. Ab uske paas {u['coins']} coins hain.")
 @bot.command()
 async def helpme(ctx):
-        await ctx.send("**GANGSTER BOT**\n\n💰 !balance - Paisa dekh\n🎲 !dice <amount> - Dice khelo\n🪙 !coinflip head/tail <amount> - Coinflip khelo (!cf bhi chalega)\n⚔️ !gangwar - Gangwar khelo\n🏆 !leaderboard - Top Gangster dekho\n📜 !helpme - Ye list dekho")
+            await ctx.send("**GANGSTER BOT**\n\n💰 !balance - Paisa dekh\n🎲 !dice <amount> - Dice khelo\n🪙 !coinflip head/tail <amount> - Coinflip khelo (!cf bhi chalega)\n👑 !give @Banda <amount> - Owner coins dega\n⚔️ !gangwar - Gangwar khelo\n🏆 !leaderboard - Top Gangster dekho\n📜 !helpme - Ye list dekho")
 print("TOKEN CHECK:", bool(os.getenv('DISCORD_TOKEN')), len(os.getenv('DISCORD_TOKEN') or ''))
 @bot.event
 async def on_command_error(ctx, error):
