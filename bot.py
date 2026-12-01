@@ -180,5 +180,6 @@ async def leaderboard(ctx):
 @bot.command()
 async def helpme(ctx):
     await ctx.send("GANGSTER BOT\n!balance - Paisa dekh\n!daily - Roz ka hafta\n!work - Kaam kar\n!crime - Chori kar\n!lawyer - Jail se bahar\n!rob @banda - Loot le\n!shop - Dukaan\n!buy - Kharid\n!collect - Business ka paisa le\n!gangwar - Gang War\n!leaderboard - Top Don")
-
+print("TOKEN CHECK:", bool(os.getenv('DISCORD_TOKEN')), len(os.getenv('DISCORD_TOKEN') or ''))
 bot.run(os.getenv('DISCORD_TOKEN'))
+
