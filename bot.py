@@ -148,7 +148,13 @@ async def rob(ctx, member: dc.Member = None):
 
 @bot.command()
 async def shop(ctx):
-    await ctx.send("GANGSTER SHOP\nROLES: Chotu-500 !buy chotu | Don-5000 !buy don | Mafia King-20000 !buy mafia\nWEAPONS: Pistol-3000 !buy pistol | AK-47-10000 !buy ak47\nBUSINESS: Chai Dukaan-5000 !buy chai | Car Showroom-20000 !buy car\nTERRITORY: Delhi-15000 !buy delhi | Mathura-10000 !buy mathura")
+    embed = dc.Embed(title="🛒 GANGSTER SHOP", description="Apna paisa sahi jagah lagao, Chotu se Don bano! 💪", color=0xf1c40f)
+    embed.add_field(name="🏆 ROLES", value="**Chotu** - 500 G-Coins\n`!buy chotu`\n**Don** - 5000 G-Coins\n`!buy don`\n**Mafia King** - 20000 G-Coins\n`!buy mafia`", inline=False)
+    embed.add_field(name="🔫 WEAPONS", value="**Pistol** - 3000 G-Coins\n`!buy pistol`\n**AK-47** - 10000 G-Coins\n`!buy ak47`", inline=False)
+    embed.add_field(name="🏪 BUSINESS", value="**Chai Dukaan** - 5000 G-Coins\n`!buy chai`\n**Car Showroom** - 20000 G-Coins\n`!buy car`", inline=False)
+    embed.add_field(name="📍 TERRITORY", value="**Delhi** - 15000 G-Coins\n`!buy delhi`\n**Mathura** - 10000 G-Coins\n`!buy mathura`", inline=False)
+    embed.set_footer(text="Gangster Bot | Paise bachao, Empire banao 👑")
+    await ctx.send(embed=embed)
 
 @bot.command()
 async def buy(ctx, item=None):
