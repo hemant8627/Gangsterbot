@@ -49,7 +49,27 @@ async def on_ready():
 @bot.command()
 async def balance(ctx):
     u = get_user(ctx.author.id)
-    await ctx.send(f"{ctx.author.mention} Coins: {u['coins']} | Rank: {u['role']} | Weapon: {u['weapon']} | Business: {u['business']} | Territory: {u['territory']}")
+    rank = u.get("rank", "Chotu")
+    if rank == "Chotu":
+        color = 0x95a5a6
+    elif rank == "Gangster":
+        color = 0x3498db
+    elif rank == "Don":
+        color = 0xe74c3c
+    elif rank == "Mafia King":
+        color = 0xf1c40f
+    else:
+        color = 0x2ecc71
+
+    embed = dc.Embed(title=f"💰 {ctx.author.display_name} ka Balance", color=color)
+    embed.add_field(name="🪙 Coins", value=f"{u.get('coins', 0)}", inline=True)
+    embed.add_field(name="🏆 Rank", value=f"{rank}", inline=True)
+    embed.add_field(name="🔫 Weapon", value=f"{u.get('weapon', 'None')}", inline=True)
+    embed.add_field(name="🏪 Business", value=f"{u.get('business', 'None')}", inline=True)
+    embed.add_field(name="📍 Territory", value=f"{u.get('territory', 'None')}", inline=True)
+    embed.set_thumbnail(url=ctx.author.display_avatar.url)
+    embed.set_footer(text="Gangster Bot | Keep Grinding 💪")
+    await ctx.send(embed=embed)
 
 @bot.command()
 @commands.cooldown(1, 86400, commands.BucketType.user)
