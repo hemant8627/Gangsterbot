@@ -1,41 +1,52 @@
-import discord
-from 【entity-discord¦canonical_name=Discord】.ext import commands
-import os, json, random
+import 【entity-discord¦canonical_name=discord】
+from 【entity-discord¦canonical_name=discord】.ext import commands
+import os
+import random
+import json
 from flask import Flask
-from threading import Thread
+import threading
 
-app = Flask('')
+app = Flask(__name__)
 @app.route('/')
-def home(): return "Gangster Bot Online!"
-Thread(target=lambda: app.run(host='0.0.0.0', port=8080)).start()
+def home():
+    return "Gangster Bot Online!"
 
-intents = 【entity-discord¦canonical_name=Discord】.Intents.default()
+def run_flask():
+    app.run(host='0.0.0.0', port=10000)
+
+threading.Thread(target=run_flask).start()
+
+intents = 【entity-discord¦canonical_name=discord】.Intents.default()
 intents.message_content = True
-bot = commands.Bot(command_prefix="!", intents=intents)
+intents.members = True
+bot = commands.Bot(command_prefix='!', intents=intents)
 
-# Data save
 try:
-    with open("data.json") as f: data = json.load(f)
-except: data = {}
+    with open('data.json', 'r') as f:
+        data = json.load(f)
+except:
+    data = {}
+
+def save():
+    with open('data.json', 'w') as f:
+        json.dump(data, f)
 
 def get_user(uid):
     uid = str(uid)
     if uid not in data:
-        data[uid] = {"coins": 100, "role": "Chotu"}
+        data[uid] = {"coins": 1000, "role": "Chotu", "weapon": "None", "business": "None", "territory": "None", "jail": 0, "gang": "None"}
+        save()
     return data[uid]
-
-def save():
-    with open("data.json","w") as f: json.dump(data,f)
 
 @bot.event
 async def on_ready():
-    print(f"Bot Online: {bot.user}")
-    await bot.change_presence(activity=【entity-discord¦canonical_name=Discord】.Game(name="!helpme | Gangster Life"))
+    print(f'Bot {bot.user} is Online!')
+    await bot.change_presence(activity=【entity-discord¦canonical_name=discord】.Game(name="!helpme | Gangster Life"))
 
 @bot.command()
 async def balance(ctx):
     u = get_user(ctx.author.id)
-    await ctx.send(f"{ctx.author.mention} 💰 Balance: **{u['coins']} coins** | Rank: **{u['role']}**")
+    await ctx.send(f"{ctx.author.mention} 💰 Coins: **{u['coins']}** | Rank: **{u['role']}** | Weapon: **{u['weapon']}** | Business: **{u['business']}** | Territory: **{u['territory']}**")
 
 @bot.command()
 async def daily(ctx):
@@ -48,58 +59,113 @@ async def daily(ctx):
 async def work(ctx):
     u = get_user(ctx.author.id)
     earn = random.randint(100, 400)
+    works = ["Chai bech ke", "Auto chala ke", "Delivery kar ke"]
     u['coins'] += earn
     save()
-    await ctx.send(f"{ctx.author.mention} Chai bech ke **{earn} coins** kamaye! ☕")
+    await ctx.send(f"{ctx.author.mention} {random.choice(works)} **{earn} coins** kamaye! ☕")
 
 @bot.command()
 async def crime(ctx):
     u = get_user(ctx.author.id)
-    if random.randint(1,100) <= 40:
-        fine = random.randint(200,500)
-        u['coins'] = max(0, u['coins']-fine)
+    if u['jail'] == 1:
+        await ctx.send("Tu abhi Jail me hai! Pehle !lawyer se bahar aa")
+        return
+    if random.randint(1, 100) <= 40:
+        fine = random.randint(200, 500)
+        u['coins'] = max(0, u['coins'] - fine)
+        u['jail'] = 1
         save()
-        await ctx.send(f"🚔 Police ne pakad liya {ctx.author.mention}! Fine: **-{fine} coins** Jail ho gayi!")
+        await ctx.send(f"🚔 Police ne pakad liya {ctx.author.mention}! Fine: -{fine} coins | Jail ho gayi! Bahar aane ke liye !lawyer likh")
     else:
         earn = random.randint(500, 1500)
         u['coins'] += earn
         save()
-        await ctx.send(f"🔥 Bank loot liya {ctx.author.mention}! +**{earn} coins**")
+        await ctx.send(f"🔥 Bank loot liya {ctx.author.mention}! +{earn} coins")
+
+@bot.command()
+async def lawyer(ctx):
+    u = get_user(ctx.author.id)
+    if u['jail'] == 0:
+        await ctx.send("Tu jail me hai hi nahi!")
+        return
+    if u['coins'] < 1000:
+        await ctx.send("Lawyer ke liye 1000 coins chahiye!")
+        return
+    u['coins'] -= 1000
+    u['jail'] = 0
+    save()
+    await ctx.send(f"⚖️ Lawyer ne {ctx.author.mention} ko jail se bahar nikal diya! -1000 coins")
 
 @bot.command()
 async def rob(ctx, member: discord.Member = None):
     if not member:
-        await ctx.send("Kisko lootega? `!rob @banda` likh")
+        await ctx.send("Kisko lootega? !rob @banda likh")
         return
-    me = get_user(ctx.author.id); target = get_user(member.id)
+    me = get_user(ctx.author.id)
+    target = get_user(member.id)
     if target['coins'] < 200:
-        await ctx.send("Iske paas to kuch hai hi nahi, gareeb hai ye 😂")
+        await ctx.send("Iske paas kuch hai hi nahi, gareeb hai ye!")
         return
-    if random.randint(1,100) <= 50:
+    chance = 50
+    if me['weapon'] == "Pistol":
+        chance = 70
+    if me['weapon'] == "AK-47":
+        chance = 85
+    if random.randint(1, 100) <= chance:
         loot = random.randint(200, min(1000, target['coins']))
-        me['coins'] += loot; target['coins'] -= loot; save()
-        await ctx.send(f"💀 {ctx.author.mention} ne {member.mention} ko loot liya! +**{loot} coins**")
+        me['coins'] += loot
+        target['coins'] -= loot
+        save()
+        await ctx.send(f"💀 {ctx.author.mention} ne {member.mention} ko loot liya! +{loot} coins")
     else:
-        me['coins'] = max(0, me['coins']-300); save()
+        me['coins'] = max(0, me['coins'] - 300)
+        save()
         await ctx.send(f"🚔 Pakda gaya {ctx.author.mention}! -300 coins fine!")
 
 @bot.command()
 async def shop(ctx):
-    await ctx.send("**🛒 GANGSTER SHOP**\n1. Chotu Gangster - 500 coins - `!buy chotu`\n2. Don - 5000 coins - `!buy don`\n3. Mafia King - 20000 coins - `!buy mafia`")
+    await ctx.send("**🛒 GANGSTER SHOP**\n**ROLES:**\n1. Chotu - 500 - !buy chotu\n2. Don - 5000 - !buy don\n3. Mafia King - 20000 - !buy mafia\n**WEAPONS:**\n4. Pistol - 3000 - !buy pistol (Rob chance 70%)\n5. AK-47 - 10000 - !buy ak47 (Rob chance 85%)\n**BUSINESS:**\n6. Chai Dukaan - 5000 - !buy chai (Roz 500)\n7. Car Showroom - 20000 - !buy car (Roz 2000)\n**TERRITORY:**\n8. Delhi - 15000 - !buy delhi (Roz 1000 tax)\n9. Mathura - 10000 - !buy mathura (Roz 700 tax)")
 
 @bot.command()
 async def buy(ctx, item=None):
     u = get_user(ctx.author.id)
-    prices = {"chotu": (500, "Chotu Gangster"), "don": (5000, "Don"), "mafia": (20000, "Mafia King")}
+    prices = {"chotu": (500, "role", "Chotu Gangster"), "don": (5000, "role", "Don"), "mafia": (20000, "role", "Mafia King"), "pistol": (3000, "weapon", "Pistol"), "ak47": (10000, "weapon", "AK-47"), "chai": (5000, "business", "Chai Dukaan"), "car": (20000, "business", "Car Showroom"), "delhi": (15000, "territory", "Delhi"), "mathura": (10000, "territory", "Mathura")}
     if item not in prices:
-        await ctx.send("`!buy chotu / don / mafia` likh")
+        await ctx.send("!shop dekh ke !buy chotu / don / pistol / chai / delhi likh")
         return
-    price, name = prices[item]
+    price, typ, name = prices[item]
     if u['coins'] < price:
         await ctx.send(f"Paisa kam hai! Chahiye {price}, tere paas {u['coins']} hai")
         return
-    u['coins'] -= price; u['role'] = name; save()
-    await ctx.send(f"🎉 {ctx.author.mention} ab ban gaya **{name}**! 🔥")
+    u['coins'] -= price
+    u[typ] = name
+    save()
+    await ctx.send(f"🎉 {ctx.author.mention} ne khareed liya **{name}**! 🔥")
+
+@bot.command()
+async def collect(ctx):
+    u = get_user(ctx.author.id)
+    income = 0
+    if u['business'] == "Chai Dukaan":
+        income += 500
+    if u['business'] == "Car Showroom":
+        income += 2000
+    if u['territory'] == "Delhi":
+        income += 1000
+    if u['territory'] == "Mathura":
+        income += 700
+    if income == 0:
+        await ctx.send("Tere paas koi Business / Territory nahi hai! Pehle !shop se khareed")
+        return
+    u['coins'] += income
+    save()
+    await ctx.send(f"💰 {ctx.author.mention} ne Business + Territory se **{income} coins** collect kiye!")
+
+@bot.command()
+async def gangwar(ctx):
+    gangs = ["Red Gang", "Black Mafia", "Desi Gangsters", "Don Squad"]
+    winner = random.choice(gangs)
+    await ctx.send(f"🔫 **GANG WAR START!** 🔫\n{winner} jeet gayi! Pure server ka tax unko mila! 🔥\nAgli war ke liye ready raho!")
 
 @bot.command()
 async def leaderboard(ctx):
@@ -111,6 +177,6 @@ async def leaderboard(ctx):
 
 @bot.command()
 async def helpme(ctx):
-    await ctx.send("**GANGSTER BOT**\n!balance - Paisa dekh\n!daily - Roz ka hafta\n!work - Kaam kar\n!crime - Chori kar\n!rob @banda - Loot le\n!shop - Dukaan\n!buy - Role khareed\n!leaderboard - Top Don")
+    await ctx.send("**GANGSTER BOT**\n!balance - Paisa dekh\n!daily - Roz ka hafta\n!work - Kaam kar\n!crime - Chori kar\n!lawyer - Jail se bahar\n!rob @banda - Loot le\n!shop - Dukaan\n!buy - Kharid\n!collect - Business ka paisa le\n!gangwar - Gang War\n!leaderboard - Top Don")
 
-bot.run(os.environ.get("TOKEN"))
+bot.run(os.getenv('DISCORD_TOKEN'))
