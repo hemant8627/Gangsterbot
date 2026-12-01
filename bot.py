@@ -113,10 +113,10 @@ async def lawyer(ctx):
     if u['jail'] == 0:
         await ctx.send("Tu jail me hai hi nahi!")
         return
-    if u['coins'] < 1000:
-        await ctx.send("Lawyer ke liye 1000 coins chahiye!")
+    if u['coins'] < 500:
+        await ctx.send("Lawyer ke liye 500 coins chahiye!")
         return
-    u['coins'] -= 1000
+    u['coins'] -= 500
     u['jail'] = 0
     save()
     await ctx.send(f"Lawyer ne {ctx.author.mention} ko jail se bahar nikal diya! -1000 coins")
