@@ -238,6 +238,37 @@ async def dice(ctx, amount: int = None):
         save()
         await ctx.send(f"🎲 Dice me **{roll}** aaya! Tu HAAR gaya! -{amount} coins gaye! Ab tere paas {u['coins']} hain.")
 @bot.command()
+async def coinflip(ctx, choice: str = None, amount: int = None):
+    if choice is None or amount is None or amount <= 0:
+        await ctx.send("Aise likh: !coinflip head 500  ya  !coinflip tail 500")
+        return
+
+    choice = choice.lower()
+    if choice not in ["head", "tail", "heads", "tails"]:
+        await ctx.send("Sirf head ya tail likh! Jaise: !coinflip head 500")
+        return
+
+    if choice in ["heads"]:
+        choice = "head"
+    if choice in ["tails"]:
+        choice = "tail"
+
+    u = get_user(ctx.author.id)
+    if u['coins'] < amount:
+        await ctx.send(f"Tere paas itne coin nahi hain! Tere paas sirf {u['coins']} hain.")
+        return
+
+    result = random.choice(["head", "tail"])
+
+    if result == choice:
+        u['coins'] += amount
+        save()
+        await ctx.send(f"🪙 Coin me **{result}** aaya! Tu JEET gaya! +{amount} coins! Ab tere paas {u['coins']} hain.")
+    else:
+        u['coins'] -= amount
+        save()
+        await ctx.send(f"🪙 Coin me **{result}** aaya! Tu HAAR gaya! -{amount} coins gaye! Ab tere paas {u['coins']} hain.")
+@bot.command()
 async def gangwar(ctx):
     gangs = ["Red Gang", "Black Mafia", "Desi Gangsters", "Don Squad"]
     winner = random.choice(gangs)
