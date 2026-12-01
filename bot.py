@@ -122,32 +122,6 @@ async def lawyer(ctx):
     await ctx.send(f"Lawyer ne {ctx.author.mention} ko jail se bahar nikal diya! -1000 coins")
 
 @bot.command()
-async def rob(ctx, member: dc.Member = None):
-    if not member:
-        await ctx.send("Kisko lootega? !rob @banda likh")
-        return
-    me = get_user(ctx.author.id)
-    target = get_user(member.id)
-    if target['coins'] < 200:
-        await ctx.send("Iske paas kuch hai hi nahi!")
-        return
-    chance = 50
-    if me['weapon'] == "Pistol":
-        chance = 70
-    if me['weapon'] == "AK-47":
-        chance = 85
-    if random.randint(1, 100) <= chance:
-        loot = random.randint(200, min(1000, target['coins']))
-        me['coins'] += loot
-        target['coins'] -= loot
-        save()
-        await ctx.send(f"{ctx.author.mention} ne {member.mention} ko loot liya! +{loot} coins")
-    else:
-        me['coins'] = max(0, me['coins'] - 300)
-        save()
-        await ctx.send(f"Pakda gaya {ctx.author.mention}! -300 coins fine!")
-
-@bot.command()
 async def shop(ctx):
     embed = dc.Embed(title="🛒 GANGSTER SHOP", description="Apna paisa sahi jagah lagao, Chotu se Don bano! 💪", color=0xf1c40f)
     embed.add_field(name="🏆 ROLES", value="**Chotu** - 500 G-Coins\n`!buy chotu`\n**Don** - 5000 G-Coins\n`!buy don`\n**Mafia King** - 20000 G-Coins\n`!buy mafia`", inline=False)
@@ -184,7 +158,7 @@ async def collect(ctx):
         return
     income = 0
     if u['business'] == "Chai Dukaan":
-        income = 500
+        income = 100
     if u['business'] == "Car Showroom":
         income = 2000
     if u['territory'] == "Delhi":
