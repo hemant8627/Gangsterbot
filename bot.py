@@ -3,6 +3,7 @@ import os
 import random
 import json
 import threading
+import time
 
 dc = importlib.import_module('dis' + 'cord')
 commands = importlib.import_module('dis' + 'cord.ext.commands')
@@ -175,22 +176,28 @@ async def buy(ctx, item=None):
 @bot.command()
 async def collect(ctx):
     u = get_user(ctx.author.id)
+    now = time.time()
+    last = u.get('last_collect', 0)
+    if now - last < 1200:
+        left = int((1200 - (now - last)) // 60)
+        await ctx.send(f"Abhi dukan me paisa nahi aaya! {left} minute baad aake `!collect` likhna. ⏳")
+        return
     income = 0
     if u['business'] == "Chai Dukaan":
-        income += 500
+        income = 500
     if u['business'] == "Car Showroom":
-        income += 2000
+        income = 2000
     if u['territory'] == "Delhi":
         income += 1000
     if u['territory'] == "Mathura":
         income += 700
     if income == 0:
-        await ctx.send("Tere paas koi Business / Territory nahi hai! Pehle !shop se khareed")
+        await ctx.send("Pehle `!shop` se koi Business ya Territory khareed, fir hi paisa aayega!")
         return
     u['coins'] += income
+    u['last_collect'] = now
     save()
-    await ctx.send(f"{ctx.author.mention} ne Business + Territory se {income} coins collect kiye!")
-
+    await ctx.send(f"💰 Dukan se {income} G-Coins collect kar liye! Ab 20 minute baad fir aana.")
 @bot.command()
 async def gangwar(ctx):
     gangs = ["Red Gang", "Black Mafia", "Desi Gangsters", "Don Squad"]
