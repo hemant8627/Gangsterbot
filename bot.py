@@ -183,27 +183,38 @@ async def buy(ctx, item=None):
 async def collect(ctx):
     u = get_user(ctx.author.id)
     now = time.time()
-    last = u.get('last_collect', 0)
-    if now - last < 1200:
-        left = int((1200 - (now - last)) // 60)
-        await ctx.send(f"Abhi dukan me paisa nahi aaya! {left} minute baad aake `!collect` likhna. ⏳")
-        return
     income = 0
+
     if u['business'] == "Chai Dukaan":
-        income = 100
-    if u['business'] == "Car Showroom":
-        income = 2000
-    if u['territory'] == "Delhi":
-        income += 1000
-    if u['territory'] == "Mathura":
-        income += 700
-    if income == 0:
-        await ctx.send("Pehle `!shop` se koi Business ya Territory khareed, fir hi paisa aayega!")
+        last = u.get('last_collect', 0)
+        if now - last < 1200: # 1200 = 20 min
+            left = int((1200 - (now - last)) // 60)
+            await ctx.send(f"Abhi dukan me paisa nahi aaya! {left} minute baad aake try kar")
+            return
+        u['last_collect'] = now
+        income = 1000
+
+    elif u['business'] == "Car Showroom":
+        last = u.get('last_car', 0)
+        if now - last < 86400: # 86400 = 24 hrs
+            left = int((86400 - (now - last)) // 3600)
+            await ctx.send(f"Car Showroom ka paisa 24 ghante baad milega! Abhi {left} ghante bache hain.")
+            return
+        u['last_car'] = now
+        income = 10000
+
+    else:
+        await ctx.send("Pehle '!shop' se koi Business ya Territory khareed, fir hi collect hoga!")
         return
+
+    if u['territory'] == "Delhi":
+        income += 2000
+    if u['territory'] == "Mathura":
+        income += 1000
+
     u['coins'] += income
-    u['last_collect'] = now
     save()
-    await ctx.send(f"💰 Dukan se {income} G-Coins collect kar liye! Ab 20 minute baad fir aana.")
+    await ctx.send(f"💰 Dukan se {income} G-Coins collect kar liye! Ab 20 minute baad fir aana")
 @bot.command()
 async def gangwar(ctx):
     gangs = ["Red Gang", "Black Mafia", "Desi Gangsters", "Don Squad"]
