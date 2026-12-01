@@ -237,7 +237,7 @@ async def dice(ctx, amount: int = None):
         u['coins'] -= amount
         save()
         await ctx.send(f"🎲 Dice me **{roll}** aaya! Tu HAAR gaya! -{amount} coins gaye! Ab tere paas {u['coins']} hain.")
-@bot.command()
+@bot.command(aliases=["cf"])
 async def coinflip(ctx, choice: str = None, amount: int = None):
     if choice is None or amount is None or amount <= 0:
         await ctx.send("Aise likh: !coinflip head 500  ya  !coinflip tail 500")
@@ -284,7 +284,7 @@ async def leaderboard(ctx):
 
 @bot.command()
 async def helpme(ctx):
-    await ctx.send("GANGSTER BOT\n!balance - Paisa dekh\n!daily - Roz ka hafta\n!work - Kaam kar\n!crime - Chori kar\n!lawyer - Jail se bahar\n!rob @banda - Loot le\n!shop - Dukaan\n!buy - Kharid\n!collect - Business ka paisa le\n!gangwar - Gang War\n!leaderboard - Top Don")
+        await ctx.send("**GANGSTER BOT**\n\n💰 !balance - Paisa dekh\n🎲 !dice <amount> - Dice khelo\n🪙 !coinflip head/tail <amount> - Coinflip khelo (!cf bhi chalega)\n⚔️ !gangwar - Gangwar khelo\n🏆 !leaderboard - Top Gangster dekho\n📜 !helpme - Ye list dekho")
 print("TOKEN CHECK:", bool(os.getenv('DISCORD_TOKEN')), len(os.getenv('DISCORD_TOKEN') or ''))
 @bot.event
 async def on_command_error(ctx, error):
