@@ -216,6 +216,28 @@ async def collect(ctx):
     save()
     await ctx.send(f"💰 Dukan se {income} G-Coins collect kar liye! Ab 20 minute baad fir aana")
 @bot.command()
+async def dice(ctx, amount: int = None):
+    if amount is None or amount <= 0:
+        await ctx.send("Aise likh: !dice 500")
+        return
+    u = get_user(ctx.author.id)
+    if u['coins'] < amount:
+        await ctx.send(f"Tere paas itne coin nahi hain! Tere paas sirf {u['coins']} hain.")
+        return
+
+    roll = random.randint(1, 6)
+
+    if roll >= 4:
+        # Jeet gaya - Double
+        u['coins'] += amount
+        save()
+        await ctx.send(f"🎲 Dice me **{roll}** aaya! Tu JEET gaya! +{amount} coins mil gaye! Ab tere paas {u['coins']} hain.")
+    else:
+        # Haar gaya
+        u['coins'] -= amount
+        save()
+        await ctx.send(f"🎲 Dice me **{roll}** aaya! Tu HAAR gaya! -{amount} coins gaye! Ab tere paas {u['coins']} hain.")
+@bot.command()
 async def gangwar(ctx):
     gangs = ["Red Gang", "Black Mafia", "Desi Gangsters", "Don Squad"]
     winner = random.choice(gangs)
