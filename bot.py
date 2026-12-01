@@ -145,10 +145,14 @@ async def setbusiness(ctx, member: dc.Member = None, item: str = None):
     if ctx.author.id != ctx.guild.owner.id:
         await ctx.send("Ye sirf Server Owner kar sakta hai!")
         return
+    if member is None or item is None:
+        await ctx.send("Aise likh: !setbusiness @Banda chai")
+        return
+    names = {"chai": "Chai Dukaan", "delhi": "Delhi Territory", "mumbai": "Mumbai Territory"}
     u = get_user(member.id)
-    u['business'] = item
+    u['business'] = names.get(item.lower(), item)
     save()
-    await ctx.send(f"{member.mention} ko {item} wapas de diya!")
+    await ctx.send(f"{member.mention} ko {u['business']} wapas de diya!")
 @bot.command()
 async def shop(ctx):
     embed = dc.Embed(title="🛒 GANGSTER SHOP", description="Apna paisa sahi jagah lagao, Chotu se Don bano! 💪", color=0xf1c40f)
