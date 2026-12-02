@@ -308,7 +308,7 @@ async def on_message(message):
             r = requests.post("https://api.groq.com/openai/v1/chat/completions",
                 headers={"Authorization": f"Bearer {GROQ_KEY}", "Content-Type": "application/json"},
                 json={
-                    "model": "llama-3.3-70b-versatile",
+                    "model": "openai/gpt-oss-120b",
                     "messages": [
                         {"role": "system", "content": "Tu Gangster hai, Mumbai ka bhai. Hinglish me baat kar, thoda attitude, thoda funny, chota jawab de. Har sawal ka jawab de."},
                         {"role": "user", "content": prompt}
