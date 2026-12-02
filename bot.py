@@ -119,7 +119,7 @@ async def lawyer(ctx):
     u['coins'] -= 500
     u['jail'] = 0
     save()
-    await ctx.send(f"Lawyer ne {ctx.author.mention} ko jail se bahar nikal diya! -1000 coins")
+    await ctx.send(f"Lawyer ne {ctx.author.mention} ko jail se bahar nikal diya! -500 coins")
 @bot.command()
 async def give(ctx, member: dc.Member = None, amount: int = 0):
     if member is None:
@@ -292,4 +292,31 @@ async def on_command_error(ctx, error):
         hours = int(error.retry_after // 3600)
         minutes = int((error.retry_after % 3600) // 60)
         await ctx.send(f"Abhi nahi bhai! {hours} ghante {minutes} min baad aana.")
-bot.run(os.getenv('DISCORD_TOKEN'))
+
+import requests, os
+GROQ_KEY = os.getenv("GROQ_API_KEY")
+
+@bot.event
+async def on_message(message):
+    if message.author.bot:
+        return
+    if bot.user in message.mentions or (message.reference and message.reference.resolved and message.reference.resolved.author == bot.user):
+        prompt = message.content.replace(f"<@{bot.user.id}>", "").strip()
+        if not prompt:
+            prompt = "hi"
+        try:
+            r = requests.post("https://api.groq.com/openai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {GROQ_KEY}", "Content-Type": "application/json"},
+                json={
+                    "model": "llama-3.3-70b-versatile",
+                    "messages": [
+                        {"role": "system", "content": "Tu Gangster hai, Mumbai ka bhai. Hinglish me baat kar, thoda attitude, thoda funny, chota jawab de. Har sawal ka jawab de."},
+                        {"role": "user", "content": prompt}
+                    ]
+                }, timeout=25)
+            reply = r.json()["choices"][0]["message"]["content"]
+            await message.reply(reply[:2000])
+        except:
+            await message.reply("Abe system hang ho gaya, thodi der baad bol!")
+    await bot.process_commands(message)
+bot.run(os.getenv('DISCORD_TOKEN'))  
