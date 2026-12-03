@@ -161,24 +161,6 @@ async def setbusiness(ctx, member: dc.Member = None, item: str = None):
     await ctx.send(f"{member.mention} ko {u['business']} wapas de diya!")
 
 
-@bot.command()
-async def shop(ctx):
-    embed = dc.Embed(
-        title="🛒 GANGSTER SHOP",
-        description="Apna paisa sahi jagah lagao, Chotu se Don bano! 💪",
-        color=0xf1c40f
-    )
-    embed.add_field(name="🏆 ROLES", value="**Chotu** - 500 G-Coins\n`!buy chotu`\n**Don** - 5000 G-Coins\n`!buy don`\n**Mafia King** - 20000 G-Coins\n`!buy mafia`", inline=False)
-    embed.add_field(name="🔫 WEAPONS", value="**Pistol** - 3000 G-Coins\n`!buy pistol`\n**AK-47** - 10000 G-Coins\n`!buy ak47`", inline=False)
-    embed.add_field(name="🏪 BUSINESS", value="**Chai Dukaan** - 5000 G-Coins\n`!buy chai`\n**Car Showroom** - 20000 G-Coins\n`!buy car`", inline=False)
-    embed.add_field(name="📍 TERRITORY", value="**Delhi** - 15000 G-Coins\n`!buy delhi`\n**Mathura** - 10000 G-Coins\n`!buy mathura`", inline=False)
-    embed.set_footer(text="Gangster Bot | Paise bachao, Empire banao 👑")
-    await ctx.send(embed=embed)
-
-u = get_user(member.id)
-u['business'] = names.get(item.lower(), item)
-save_user(u)
-await ctx.send(f"{member.mention} ko {u['business']} wapas de diya!")
 
 @bot.command()
 async def shop(ctx):
