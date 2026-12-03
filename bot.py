@@ -170,7 +170,7 @@ async def shop(ctx):
  embed.add_field(name="🏪 BUSINESS", value="**Chai Dukaan** - 5000 G-Coins\n`!buy chai`\n**Car Showroom** - 20000 G-Coins\n`!buy car`", inline=False)
  embed.add_field(name="📍 TERRITORY", value="**Delhi** - 15000 G-Coins\n`!buy delhi`\n**Mathura** - 10000 G-Coins\n`!buy mathura`", inline=False)
  embed.set_footer(text="Gangster Bot | Paise bachao, Empire banao 👑")
-    await ctx.send(embed=embed)
+ await ctx.send(embed=embed)
 @bot.command()
 async def buy(ctx, item=None):
     u = get_user(ctx.author.id)
