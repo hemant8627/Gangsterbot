@@ -309,7 +309,7 @@ async def on_message(message):
         return
     msg = message.content.lower()
     if msg.startswith("gangster"):
-    if message.author.id != 1520746728096268500:
+        if message.author.id != 1520746728096268500:
             await message.channel.send("Tu nahi bol sakta, sirf Boss bol sakta hai! 😎")
             return
     if "timeout" in msg or "mute" in msg:
