@@ -43,7 +43,8 @@ def get_user(uid):
 
 def save_user(u):
     # _id ke basis pe update karo
-    users_col.update_one({"_id": u["_id"]}, {"$set": u}, upsert=True)
+        u2 = {k:v for k,v in u.items() if k != "_id"}
+    users_col.update_one({"_id": u["_id"]}, {"$set": u2}, upsert=True)
 
 # purane code me save() use hota tha, isliye ye dummy rakha hai taaki error na aaye
 def save():
