@@ -1,7 +1,6 @@
 import importlib
 import os
 import random
-import json
 import threading
 import time
 
@@ -9,6 +8,13 @@ dc = importlib.import_module('dis' + 'cord')
 commands = importlib.import_module('dis' + 'cord.ext.commands')
 flask_mod = importlib.import_module('fla' + 'sk')
 Flask = flask_mod.Flask
+
+# --- 【entity-MONGODB¦canonical_name=MongoDB】 SETUP ---
+from pymongo import MongoClient
+MONGO_URL = os.getenv('MONGO_URL')
+client = MongoClient(MONGO_URL)
+db = client['gangster_bot']
+users_col = db['users']
 
 app = Flask(__name__)
 @app.route('/')
@@ -25,22 +31,22 @@ intents.message_content = True
 intents.members = True
 bot = commands.Bot(command_prefix='!', intents=intents)
 
-try:
-    with open('data.json', 'r') as f:
-        data = json.load(f)
-except:
-    data = {}
-
-def save():
-    with open('data.json', 'w') as f:
-        json.dump(data, f)
-
+# --- MONGODB FUNCTIONS (data.json ki jagah) ---
 def get_user(uid):
     uid = str(uid)
-    if uid not in data:
-        data[uid] = {"coins": 1000, "role": "Chotu", "weapon": "None", "business": "None", "territory": "None", "jail": 0}
-        save()
-    return data[uid]
+    u = users_col.find_one({"_id": uid})
+    if not u:
+        u = {"_id": uid, "coins": 1000, "role": "Chotu", "rank": "Chotu", "weapon": "None", "business": "None", "territory": "None", "jail": 0, "last_collect": 0, "last_car": 0}
+        users_col.insert_one(u)
+    return u
+
+def save_user(u):
+    # _id ke basis pe update karo
+    users_col.update_one({"_id": u["_id"]}, {"$set": u}, upsert=True)
+
+# purane code me save() use hota tha, isliye ye dummy rakha hai taaki error na aaye
+def save():
+    pass
 
 @bot.event
 async def on_ready():
@@ -50,7 +56,7 @@ async def on_ready():
 @bot.command()
 async def balance(ctx):
     u = get_user(ctx.author.id)
-    rank = u.get("rank", "Chotu")
+    rank = u.get("rank", u.get("role", "Chotu"))
     if rank == "Chotu":
         color = 0x95a5a6
     elif rank == "Gangster":
@@ -77,7 +83,7 @@ async def balance(ctx):
 async def daily(ctx):
     u = get_user(ctx.author.id)
     u['coins'] += 500
-    save()
+    save_user(u)
     await ctx.send(f"{ctx.author.mention} Roz ka hafta mil gaya! +500 coins")
 
 @bot.command()
@@ -86,7 +92,7 @@ async def work(ctx):
     u = get_user(ctx.author.id)
     earn = random.randint(100, 400)
     u['coins'] += earn
-    save()
+    save_user(u)
     await ctx.send(f"{ctx.author.mention} Kaam karke {earn} coins kamaye!")
 
 @bot.command()
@@ -99,12 +105,12 @@ async def crime(ctx):
         fine = random.randint(200, 500)
         u['coins'] = max(0, u['coins'] - fine)
         u['jail'] = 1
-        save()
+        save_user(u)
         await ctx.send(f"Police ne pakad liya {ctx.author.mention}! Fine: -{fine} coins | Jail ho gayi!")
     else:
         earn = random.randint(500, 1500)
         u['coins'] += earn
-        save()
+        save_user(u)
         await ctx.send(f"Bank loot liya {ctx.author.mention}! +{earn} coins")
 
 @bot.command()
@@ -118,8 +124,9 @@ async def lawyer(ctx):
         return
     u['coins'] -= 500
     u['jail'] = 0
-    save()
+    save_user(u)
     await ctx.send(f"Lawyer ne {ctx.author.mention} ko jail se bahar nikal diya! -500 coins")
+
 @bot.command()
 async def give(ctx, member: dc.Member = None, amount: int = 0):
     if member is None:
@@ -138,8 +145,10 @@ async def give(ctx, member: dc.Member = None, amount: int = 0):
         return
     u['coins'] -= amount
     v['coins'] += amount
-    save()
+    save_user(u)
+    save_user(v)
     await ctx.send(f"💸 {ctx.author.mention} ne {member.mention} ko **{amount} G-Coins** diye! Ab tere paas {u['coins']} bache hain.")
+
 @bot.command()
 async def setbusiness(ctx, member: dc.Member = None, item: str = None):
     if ctx.author.id != ctx.guild.owner.id:
@@ -148,175 +157,4 @@ async def setbusiness(ctx, member: dc.Member = None, item: str = None):
     if member is None or item is None:
         await ctx.send("Aise likh: !setbusiness @Banda chai")
         return
-    names = {"chai": "Chai Dukaan", "delhi": "Delhi Territory", "mumbai": "Mumbai Territory"}
-    u = get_user(member.id)
-    u['business'] = names.get(item.lower(), item)
-    save()
-    await ctx.send(f"{member.mention} ko {u['business']} wapas de diya!")
-@bot.command()
-async def shop(ctx):
-    embed = dc.Embed(title="🛒 GANGSTER SHOP", description="Apna paisa sahi jagah lagao, Chotu se Don bano! 💪", color=0xf1c40f)
-    embed.add_field(name="🏆 ROLES", value="**Chotu** - 500 G-Coins\n`!buy chotu`\n**Don** - 5000 G-Coins\n`!buy don`\n**Mafia King** - 20000 G-Coins\n`!buy mafia`", inline=False)
-    embed.add_field(name="🔫 WEAPONS", value="**Pistol** - 3000 G-Coins\n`!buy pistol`\n**AK-47** - 10000 G-Coins\n`!buy ak47`", inline=False)
-    embed.add_field(name="🏪 BUSINESS", value="**Chai Dukaan** - 5000 G-Coins\n`!buy chai`\n**Car Showroom** - 20000 G-Coins\n`!buy car`", inline=False)
-    embed.add_field(name="📍 TERRITORY", value="**Delhi** - 15000 G-Coins\n`!buy delhi`\n**Mathura** - 10000 G-Coins\n`!buy mathura`", inline=False)
-    embed.set_footer(text="Gangster Bot | Paise bachao, Empire banao 👑")
-    await ctx.send(embed=embed)
-
-@bot.command()
-async def buy(ctx, item=None):
-    u = get_user(ctx.author.id)
-    prices = {"chotu": (500, "role", "Chotu Gangster"), "don": (5000, "role", "Don"), "mafia": (20000, "role", "Mafia King"), "pistol": (3000, "weapon", "Pistol"), "ak47": (10000, "weapon", "AK-47"), "chai": (5000, "business", "Chai Dukaan"), "car": (20000, "business", "Car Showroom"), "delhi": (15000, "territory", "Delhi"), "mathura": (10000, "territory", "Mathura")}
-    if item not in prices:
-        await ctx.send("!shop dekh ke !buy chotu / don / pistol / chai / delhi likh")
-        return
-    price, typ, name = prices[item]
-    if u['coins'] < price:
-        await ctx.send(f"Paisa kam hai! Chahiye {price}, tere paas {u['coins']} hai")
-        return
-    u['coins'] -= price
-    u[typ] = name
-    save()
-    await ctx.send(f"{ctx.author.mention} ne khareed liya {name}!")
-
-@bot.command()
-async def collect(ctx):
-    u = get_user(ctx.author.id)
-    now = time.time()
-    income = 0
-
-    if u['business'] == "Chai Dukaan":
-        last = u.get('last_collect', 0)
-        if now - last < 1200: # 1200 = 20 min
-            left = int((1200 - (now - last)) // 60)
-            await ctx.send(f"Abhi dukan me paisa nahi aaya! {left} minute baad aake try kar")
-            return
-        u['last_collect'] = now
-        income = 1000
-
-    elif u['business'] == "Car Showroom":
-        last = u.get('last_car', 0)
-        if now - last < 86400: # 86400 = 24 hrs
-            left = int((86400 - (now - last)) // 3600)
-            await ctx.send(f"Car Showroom ka paisa 24 ghante baad milega! Abhi {left} ghante bache hain.")
-            return
-        u['last_car'] = now
-        income = 10000
-
-    else:
-        await ctx.send("Pehle '!shop' se koi Business ya Territory khareed, fir hi collect hoga!")
-        return
-
-    if u['territory'] == "Delhi":
-        income += 2000
-    if u['territory'] == "Mathura":
-        income += 1000
-
-    u['coins'] += income
-    save()
-    await ctx.send(f"💰 Dukan se {income} G-Coins collect kar liye! Ab 20 minute baad fir aana")
-@bot.command()
-async def dice(ctx, amount: int = None):
-    if amount is None or amount <= 0:
-        await ctx.send("Aise likh: !dice 500")
-        return
-    u = get_user(ctx.author.id)
-    if u['coins'] < amount:
-        await ctx.send(f"Tere paas itne coin nahi hain! Tere paas sirf {u['coins']} hain.")
-        return
-
-    roll = random.randint(1, 6)
-
-    if roll >= 4:
-        # Jeet gaya - Double
-        u['coins'] += amount
-        save()
-        await ctx.send(f"🎲 Dice me **{roll}** aaya! Tu JEET gaya! +{amount} coins mil gaye! Ab tere paas {u['coins']} hain.")
-    else:
-        # Haar gaya
-        u['coins'] -= amount
-        save()
-        await ctx.send(f"🎲 Dice me **{roll}** aaya! Tu HAAR gaya! -{amount} coins gaye! Ab tere paas {u['coins']} hain.")
-@bot.command(aliases=["cf"])
-async def coinflip(ctx, choice: str = None, amount: int = None):
-    if choice is None or amount is None or amount <= 0:
-        await ctx.send("Aise likh: !coinflip head 500  ya  !coinflip tail 500")
-        return
-
-    choice = choice.lower()
-    if choice not in ["head", "tail", "heads", "tails"]:
-        await ctx.send("Sirf head ya tail likh! Jaise: !coinflip head 500")
-        return
-
-    if choice in ["heads"]:
-        choice = "head"
-    if choice in ["tails"]:
-        choice = "tail"
-
-    u = get_user(ctx.author.id)
-    if u['coins'] < amount:
-        await ctx.send(f"Tere paas itne coin nahi hain! Tere paas sirf {u['coins']} hain.")
-        return
-
-    result = random.choice(["head", "tail"])
-
-    if result == choice:
-        u['coins'] += amount
-        save()
-        await ctx.send(f"🪙 Coin me **{result}** aaya! Tu JEET gaya! +{amount} coins! Ab tere paas {u['coins']} hain.")
-    else:
-        u['coins'] -= amount
-        save()
-        await ctx.send(f"🪙 Coin me **{result}** aaya! Tu HAAR gaya! -{amount} coins gaye! Ab tere paas {u['coins']} hain.")
-@bot.command()
-async def gangwar(ctx):
-    gangs = ["Red Gang", "Black Mafia", "Desi Gangsters", "Don Squad"]
-    winner = random.choice(gangs)
-    await ctx.send(f"GANG WAR START! {winner} jeet gayi! Pure server ka tax unko mila!")
-
-@bot.command()
-async def leaderboard(ctx):
-    top = sorted(data.items(), key=lambda x: x[1]['coins'], reverse=True)[:5]
-    msg = "TOP GANGSTER\n"
-    for i, (uid, d) in enumerate(top, 1):
-        msg += f"{i}. <@{uid}> - {d['coins']} coins - {d['role']}\n"
-    await ctx.send(msg)
-
-@bot.command()
-async def helpme(ctx):
-        await ctx.send("**GANGSTER BOT**\n\n💰 !balance - Paisa dekh\n🎲 !dice <amount> - Dice khelo\n🪙 !coinflip head/tail <amount> - Coinflip khelo (!cf bhi chalega)\n⚔️ !gangwar - Gangwar khelo\n🏆 !leaderboard - Top Gangster dekho\n📜 !helpme - Ye list dekho")
-print("TOKEN CHECK:", bool(os.getenv('DISCORD_TOKEN')), len(os.getenv('DISCORD_TOKEN') or ''))
-@bot.event
-async def on_command_error(ctx, error):
-    if isinstance(error, commands.CommandOnCooldown):
-        hours = int(error.retry_after // 3600)
-        minutes = int((error.retry_after % 3600) // 60)
-        await ctx.send(f"Abhi nahi bhai! {hours} ghante {minutes} min baad aana.")
-
-import requests, os
-GROQ_KEY = os.getenv("GROQ_API_KEY")
-
-@bot.event
-async def on_message(message):
-    if message.author.bot:
-        return
-    if bot.user in message.mentions or (message.reference and message.reference.resolved and message.reference.resolved.author == bot.user):
-        prompt = message.content.replace(f"<@{bot.user.id}>", "").strip()
-        if not prompt:
-            prompt = "hi"
-        try:
-            r = requests.post("https://api.groq.com/openai/v1/chat/completions",
-                headers={"Authorization": f"Bearer {GROQ_KEY}", "Content-Type": "application/json"},
-                json={
-                    "model": "openai/gpt-oss-120b",
-                    "messages": [
-                        {"role": "system", "content": "Tu Gangster hai, Mumbai ka bhai. Hinglish me baat kar, thoda attitude, thoda funny, chota jawab de. Har sawal ka jawab de."},
-                        {"role": "user", "content": prompt}
-                    ]
-                }, timeout=25)
-            reply = r.json()["choices"][0]["message"]["content"]
-            await message.reply(reply[:2000])
-        except:
-            await message.reply("Abe system hang ho gaya, thodi der baad bol!")
-    await bot.process_commands(message)
-bot.run(os.getenv('DISCORD_TOKEN'))  
+    names = {"chai": "Chai Dukaan", "delhi": "Delhi
