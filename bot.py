@@ -162,7 +162,21 @@ async def setbusiness(ctx, member: dc.Member = None, item: str = None):
         "delhi": "Delhi Territory",
         "mumbai": "Mumbai Territory"
     }
-        @bot.command()
+u = get_user(member.id)
+u['business'] = names.get(item.lower(), item)
+save_user(u)
+await ctx.send(f"{member.mention} ko {u['business']} wapas de diya!")
+
+@bot.command()
+async def shop(ctx):
+    embed = dc.Embed(title="🛒 GANGSTER SHOP", description="Apna paisa sahi jagah lagao, Chotu se Don bano! 💪", color=0xf1c40f)
+ embed.add_field(name="🏆 ROLES", value="**Chotu** - 500 G-Coins\n`!buy chotu`\n**Don** - 5000 G-Coins\n`!buy don`\n**Mafia King** - 20000 G-Coins\n`!buy mafia`", inline=False)
+ embed.add_field(name="🔫 WEAPONS", value="**Pistol** - 3000 G-Coins\n`!buy pistol`\n**AK-47** - 10000 G-Coins\n`!buy ak47`", inline=False)
+ embed.add_field(name="🏪 BUSINESS", value="**Chai Dukaan** - 5000 G-Coins\n`!buy chai`\n**Car Showroom** - 20000 G-Coins\n`!buy car`", inline=False)
+ embed.add_field(name="📍 TERRITORY", value="**Delhi** - 15000 G-Coins\n`!buy delhi`\n**Mathura** - 10000 G-Coins\n`!buy mathura`", inline=False)
+ embed.set_footer(text="Gangster Bot | Paise bachao, Empire banao 👑")
+await ctx.send(embed=embed)
+@bot.command()
 async def buy(ctx, item=None):
     u = get_user(ctx.author.id)
     prices = {"chotu": (500, "role", "Chotu Gangster"), "don": (5000, "role", "Don"), "mafia": (20000, "role", "Mafia King"), "pistol": (3000, "weapon", "Pistol"), "ak47": (10000, "weapon", "AK-47"), "chai": (5000, "business", "Chai Dukaan"), "car": (20000, "business", "Car Showroom"), "delhi": (15000, "territory", "Delhi"), "mathura": (10000, "territory", "Mathura")}
