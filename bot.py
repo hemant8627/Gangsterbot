@@ -363,6 +363,6 @@ async def on_message(message):
             await message.reply(reply[:2000])
         except:
             await message.reply("Abe system hang ho gaya, thodi der baad bol!")
-     await bot.process_commands(message)
+    await bot.process_commands(message)
 
 bot.run(os.getenv('DISCORD_TOKEN'))
