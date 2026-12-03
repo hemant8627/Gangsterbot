@@ -307,18 +307,18 @@ GROQ_KEY = os.getenv("GROQ_API_KEY")
 async def on_message(message):
     if message.author.bot:
         return
-            msg = message.content.lower()
+    msg = message.content.lower()
     if msg.startswith("gangster"):
-        if message.author.id != 1520746728096268500:
+    if message.author.id != 1520746728096268500:
             await message.channel.send("Tu nahi bol sakta, sirf Boss bol sakta hai! 😎")
             return
-        if "timeout" in msg or "mute" in msg:
-            if not message.mentions:
+    if "timeout" in msg or "mute" in msg:
+    if not message.mentions:
                 await message.channel.send("Kisko? Aise likh: `Gangster @Banda ko 10 minute timeout de`")
                 return
             member = message.mentions[0]
             minutes = 10
-            if "1 ghanta" in msg or "60" in msg:
+    if "1 ghanta" in msg or "60" in msg:
                 minutes = 60
             elif "5 minute" in msg:
                 minutes = 5
@@ -330,8 +330,8 @@ async def on_message(message):
             except:
                 await message.channel.send("Nahi ho paya! Mera role uske role se upar rakho.")
             return
-        if "ban" in msg:
-            if not message.mentions:
+    if "ban" in msg:
+    if not message.mentions:
                 await message.channel.send("Kisko? Aise likh: `Gangster @Banda ko ban kar de`")
                 return
             member = message.mentions[0]
