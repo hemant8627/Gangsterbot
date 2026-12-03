@@ -137,32 +137,44 @@ async def give(ctx, member: dc.Member = None, amount: int = 0):
         await ctx.send("Khud ko hi dega kya? 😂 Kisi aur ko de.")
         return
     if amount <= 0:
-        await ctx.send("0 ya minus coins nahi de sakta! Sahi amount likh: `!give @Banda 500`")
-        return
-    u = get_user(ctx.author.id)
-    v = get_user(member.id)
-    if u['coins'] < amount:
-        await ctx.send(f"Tere paas sirf {u['coins']} coins hain! Itne de nahi sakta.")
-        return
-    u['coins'] -= amount
-    v['coins'] += amount
-    save_user(u)
-    save_user(v)
-    await ctx.send(f"💸 {ctx.author.mention} ne {member.mention} ko **{amount} G-Coins** diye! Ab tere paas {u['coins']} bache hain.")
-
+       await ctx.send("Amount 0 se zyada hona chahiye!")
+    return     
 @bot.command()
 async def setbusiness(ctx, member: dc.Member = None, item: str = None):
     if ctx.author.id != ctx.guild.owner.id:
         await ctx.send("Ye sirf Server Owner kar sakta hai!")
         return
+
     if member is None or item is None:
         await ctx.send("Aise likh: !setbusiness @Banda chai")
         return
-        names = {
+
+    names = {
         "chai": "Chai Dukaan",
         "delhi": "Delhi Territory",
         "mumbai": "Mumbai Territory"
     }
+
+    u = get_user(member.id)
+    u['business'] = names.get(item.lower(), item)
+    save_user(u)
+    await ctx.send(f"{member.mention} ko {u['business']} wapas de diya!")
+
+
+@bot.command()
+async def shop(ctx):
+    embed = dc.Embed(
+        title="🛒 GANGSTER SHOP",
+        description="Apna paisa sahi jagah lagao, Chotu se Don bano! 💪",
+        color=0xf1c40f
+    )
+    embed.add_field(name="🏆 ROLES", value="**Chotu** - 500 G-Coins\n`!buy chotu`\n**Don** - 5000 G-Coins\n`!buy don`\n**Mafia King** - 20000 G-Coins\n`!buy mafia`", inline=False)
+    embed.add_field(name="🔫 WEAPONS", value="**Pistol** - 3000 G-Coins\n`!buy pistol`\n**AK-47** - 10000 G-Coins\n`!buy ak47`", inline=False)
+    embed.add_field(name="🏪 BUSINESS", value="**Chai Dukaan** - 5000 G-Coins\n`!buy chai`\n**Car Showroom** - 20000 G-Coins\n`!buy car`", inline=False)
+    embed.add_field(name="📍 TERRITORY", value="**Delhi** - 15000 G-Coins\n`!buy delhi`\n**Mathura** - 10000 G-Coins\n`!buy mathura`", inline=False)
+    embed.set_footer(text="Gangster Bot | Paise bachao, Empire banao 👑")
+    await ctx.send(embed=embed)
+
 u = get_user(member.id)
 u['business'] = names.get(item.lower(), item)
 save_user(u)
