@@ -392,23 +392,12 @@ if not is_called:
         await bot.process_commands(message)
         return
 
-    # Jisko mention kiya hai usko pakdo - Gangster ko chhod ke
-others = [m for m in message.mentions if m.id != bot.user.id]
-# Agar sirf Gangster ko tag kiya hai ya bina tag ke hello bola hai, to usi se baat karo
+    others = [m for m in message.mentions if m.id != bot.user.id]
 if not others:
-    # Agar "hello" "hi" bola hai to jawab de
-    if "hello" in text or "hi" in text or "hey" in text:
-        await message.channel.send(f"Hello Boss! Bol kya kaam hai? 😎")
-        return
     await bot.process_commands(message)
     return
-
 target = others[0]
-
-    # 1. PUCHNA - Sab kar sakte hai
-    if "kitne" in text and "coin" in text:
-        await message.channel.send(f"{target.mention} ke pass {u['coins']} G coins hai 💰")
-        return
+        
 
     if "business" in text or "dukaan" in text or "territory" in text:
         if "kaun" in text or "konsa" in text or "kya" in text:
