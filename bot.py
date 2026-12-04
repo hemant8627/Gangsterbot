@@ -295,13 +295,6 @@ async def helpme(ctx):
 
 print("TOKEN CHECK:", bool(os.getenv('DISCORD_TOKEN')), len(os.getenv('DISCORD_TOKEN') or ''))
 
-@bot.event
-async def on_command_error(ctx, error):
-    if isinstance(error, commands.CommandOnCooldown):
-        hours = int(error.retry_after // 3600)
-        minutes = int((error.retry_after % 3600) // 60)
-        await ctx.send(f"Abhi nahi bhai! {hours} ghante {minutes} min baad aana.")
-
 import requests, os
 GROQ_KEY = os.getenv("GROQ_API_KEY")
 
