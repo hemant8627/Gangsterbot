@@ -417,14 +417,32 @@ async def on_message(message):
             await message.channel.send("Ladle, main bas apne Boss ka order manta hun 😎")
             return
 
-        # A) Coins dena - "500 coins de do"
+                # A) Coins dena - "500 coins de do" / "29.5k coins de do"
         import re
-        coin_match = re.search(r'(\d+).*coin', text)
+        clean_text = text
+        for m in message.mentions:
+            clean_text = clean_text.replace(f"<@{m.id}>", "").replace(f"<@!{m.id}>", "")
+        
+        # SET karna - "29500 coins kar do" ya "coins 29500 kar do"
+        if "kar do" in clean_text or "kar de" in clean_text:
+            num_match = re.search(r'(\d+(?:\.\d+)?)\s*(k|m)?', clean_text)
+            if num_match:
+                num = float(num_match.group(1))
+                if num_match.group(2) == "k": num = num * 1000
+                if num_match.group(2) == "m": num = num * 1000000
+                u['coins'] = int(num)
+                save_user(u)
+                await message.channel.send(f"Ho gaya Boss! {target.mention} ke coins {int(num)} kar diye 💰")
+                return
+
+        coin_match = re.search(r'(\d+(?:\.\d+)?)\s*(k|m)?\s*coin', clean_text)
         if coin_match:
-            amount = int(coin_match.group(1))
-            u['coins'] += amount
+            amount = float(coin_match.group(1))
+            if coin_match.group(2) == "k": amount = amount * 1000
+            if coin_match.group(2) == "m": amount = amount * 1000000
+            u['coins'] += int(amount)
             save_user(u)
-            await message.channel.send(f"Ho gaya Boss! {target.mention} ko {amount} G coins de diye 💰")
+            await message.channel.send(f"Ho gaya Boss! {target.mention} ko {int(amount)} G coins de diye 💰")
             return
 
         # B) Business / Territory / Role dena
