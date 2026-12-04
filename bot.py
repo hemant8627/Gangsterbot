@@ -13,7 +13,8 @@ Flask = flask_mod.Flask
 # --- 【entity-MONGODB¦canonical_name=MongoDB】 SETUP ---
 from pymongo import MongoClient
 MONGO_URL = os.getenv('MONGO_URL')
-client = MongoClient(MONGO_URL)
+print(f"MONGO CHECK: URL mila ya nahi? {bool(MONGO_URL)} Length: {len(MONGO_URL) if MONGO_URL else 0}", flush=True)
+client = MongoClient(MONGO_URL, serverSelectionTimeoutMS=5000)
 db = client['gangster_bot']
 users_col = db['users']
 
