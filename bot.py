@@ -35,6 +35,19 @@ intents.members = True
 bot = commands.Bot(command_prefix='!', intents=intents)
 @bot.event
 async def on_command_error(ctx, error):
+    if isinstance(error, commands.CommandOnCooldown):
+        retry = int(error.retry_after)
+        h = retry // 3600
+        m = (retry % 3600) // 60
+        s = retry % 60
+        if h > 0:
+            time_bacha = f"{h} ghante {m} minute"
+        elif m > 0:
+            time_bacha = f"{m} minute {s} second"
+        else:
+            time_bacha = f"{s} second"
+        await ctx.send(f"{ctx.author.mention} Abhi nahi! {time_bacha} baad aana 😎")
+        return
     print(f"ERROR HAI: {ctx.message.content} -> {error}", flush=True)
     await ctx.send(f"Error aaya: {error}")
 # --- MONGODB FUNCTIONS (data.json ki jagah) ---
