@@ -392,7 +392,7 @@ if not is_called:
         await bot.process_commands(message)
         return
 
-    others = [m for m in message.mentions if m.id != bot.user.id]
+others = [m for m in message.mentions if m.id != bot.user.id]
 
 if not others:
     # Kisi ko tag nahi kiya = seedha Gangster se baat karni hai
