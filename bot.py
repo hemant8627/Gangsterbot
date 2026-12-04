@@ -388,9 +388,7 @@ async def on_message(message):
     
     # Sirf tab jab "gangster" bola ho
     is_called = "gangster" in text or (bot.user in message.mentions) or (message.reference and message.reference.resolved and message.reference.resolved.author == bot.user)
-if not is_called:
-        await bot.process_commands(message)
-        return
+    if not is_called: await bot.process_commands(message); return
     others = [m for m in message.mentions if m.id != bot.user.id]
     if not others:
     prompt = message.content.replace(f"<@{bot.user.id}>", "").strip()
