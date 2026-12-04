@@ -411,7 +411,7 @@ async def on_message(message):
             return
 
     # 2. DENA - Sirf Server Banane Wala (Boss)
-    if "de do" in text or "de de" in text:
+    if "de do" in text or "de de" in text or "kar do" in text or "kar de" in text:
         # Boss check
         if message.author.id != message.guild.owner_id:
             await message.channel.send("Ladle, main bas apne Boss ka order manta hun 😎")
