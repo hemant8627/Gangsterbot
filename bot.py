@@ -392,31 +392,29 @@ if not is_called:
         await bot.process_commands(message)
         return
 
-others = [m for m in message.mentions if m.id != bot.user.id]
-
-if not others:
-    # Kisi ko tag nahi kiya = seedha Gangster se baat karni hai
+    others = [m for m in message.mentions if m.id != bot.user.id]
+    if not others:
         prompt = message.content.replace(f"<@{bot.user.id}>", "").strip()
-    if not prompt:
-        prompt = "hi"
-    try:
-        r = requests.post("https://api.groq.com/openai/v1/chat/completions",
-            headers={"Authorization": f"Bearer {GROQ_KEY}", "Content-Type": "application/json"},
-            json={
-                "model": "openai/gpt-oss-120b",
-                "messages": [
-                    {"role": "system", "content": "Tu Gangster hai, Mumbai ka bhai. Hinglish me baat kar"},
-                    {"role": "user", "content": prompt}
-                ]
-            }, timeout=25)
-        reply = r.json()["choices"][0]["message"]["content"]
-        await message.reply(reply[:2000])
-    except:
-        await message.reply("Abe system hang ho gaya, thodi der baad bol!")
-        
-    await bot.process_commands(message)
-    return
-target = others[0]
+        if not prompt:
+            prompt = "hi"
+        try:
+            r = requests.post("https://api.groq.com/openai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {GROQ_KEY}", "Content-Type": "application/json"},
+                json={
+                    "model": "openai/gpt-oss-120b",
+                    "messages": [
+                        {"role": "system", "content": "Tu Gangster hai, Mumbai ka bhai. Hinglish me baat kar"},
+                        {"role": "user", "content": prompt}
+                    ]
+                }, timeout=25)
+            reply = r.json()["choices"][0]["message"]["content"]
+            await message.reply(reply[:2000])
+        except:
+            await message.reply("Abe system hang ho gaya, thodi der baad bol!")
+        await bot.process_commands(message)
+        return
+    target = others[0]
+
         
 
     if "business" in text or "dukaan" in text or "territory" in text:
