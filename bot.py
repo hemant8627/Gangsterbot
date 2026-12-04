@@ -378,5 +378,82 @@ async def on_message(message):
         except:
             await message.reply("Abe system hang ho gaya, thodi der baad bol!")
     await bot.process_commands(message)
+@bot.event
+async def on_message(message):
+    # Bot apne message pe reply na kare
+    if message.author.bot:
+        return
 
+    text = message.content.lower()
+    
+    # Sirf tab jab "gangster" bola ho
+    if "gangster" not in text:
+        await bot.process_commands(message)
+        return
+
+    # Jisko mention kiya hai usko pakdo
+    if not message.mentions:
+        await bot.process_commands(message)
+        return
+    
+    target = message.mentions[0]
+    u = get_user(target.id)
+
+    # 1. PUCHNA - Sab kar sakte hai
+    if "kitne" in text and "coin" in text:
+        await message.channel.send(f"{target.mention} ke pass {u['coins']} G coins hai 💰")
+        return
+
+    if "business" in text or "dukaan" in text or "territory" in text:
+        if "kaun" in text or "konsa" in text or "kya" in text:
+            biz = u.get('business', 'Kuch nahi')
+            await message.channel.send(f"{target.mention} ke pass - {biz} hai 🏪")
+            return
+
+    # 2. DENA - Sirf Server Banane Wala (Boss)
+    if "de do" in text or "de de" in text:
+        # Boss check
+        if message.author.id != message.guild.owner_id:
+            await message.channel.send("Ladle, main bas apne Boss ka order manta hun 😎")
+            return
+
+        # A) Coins dena - "500 coins de do"
+        import re
+        coin_match = re.search(r'(\d+).*coin', text)
+        if coin_match:
+            amount = int(coin_match.group(1))
+            u['coins'] += amount
+            save_user(u)
+            await message.channel.send(f"Ho gaya Boss! {target.mention} ko {amount} G coins de diye 💰")
+            return
+
+        # B) Business / Territory / Role dena
+        names = {
+            "chai": "Chai Dukaan",
+            "car": "Car Showroom",
+            "showroom": "Car Showroom",
+            "delhi": "Delhi Territory",
+            "mumbai": "Mumbai Territory",
+            "mathura": "Mathura Territory",
+            "pistol": "Pistol",
+            "chotu": "Chotu Gangster",
+            "don": "Don",
+            "mafia": "Mafia King"
+        }
+
+        for key, full_name in names.items():
+            if key in text:
+                # Agar Role hai to rank me save karo
+                if key in ["chotu", "don", "mafia"]:
+                    u['rank'] = full_name
+                else:
+                    u['business'] = full_name
+                save_user(u)
+                await message.channel.send(f"Ho gaya Boss! {target.mention} ko {full_name} de diya 👑")
+                return
+        
+        await message.channel.send("Boss, ye cheez samajh nahi aayi, naam sahi se bolo!")
+        return
+
+    await bot.process_commands(message)
 bot.run(os.getenv('DISCORD_TOKEN'))
