@@ -387,17 +387,23 @@ async def on_message(message):
     text = message.content.lower()
     
     # Sirf tab jab "gangster" bola ho
-    if "gangster" not in text:
+    is_called = "gangster" in text or (bot.user in message.mentions) or (message.reference and message.reference.resolved and message.reference.resolved.author == bot.user)
+if not is_called:
         await bot.process_commands(message)
         return
 
-    # Jisko mention kiya hai usko pakdo
-    if not message.mentions:
-        await bot.process_commands(message)
+    # Jisko mention kiya hai usko pakdo - Gangster ko chhod ke
+others = [m for m in message.mentions if m.id != bot.user.id]
+# Agar sirf Gangster ko tag kiya hai ya bina tag ke hello bola hai, to usi se baat karo
+if not others:
+    # Agar "hello" "hi" bola hai to jawab de
+    if "hello" in text or "hi" in text or "hey" in text:
+        await message.channel.send(f"Hello Boss! Bol kya kaam hai? 😎")
         return
-    
-    target = message.mentions[0]
-    u = get_user(target.id)
+    await bot.process_commands(message)
+    return
+
+target = others[0]
 
     # 1. PUCHNA - Sab kar sakte hai
     if "kitne" in text and "coin" in text:
