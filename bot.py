@@ -54,7 +54,9 @@ def save():
 async def on_ready():
     print(f'Bot {bot.user} is Online!')
     await bot.change_presence(activity=dc.Game(name="!helpme | Gangster Life"))
-
+@bot.command()
+async def ping(ctx):
+    await ctx.send("Pong! Bot zinda hai")
 @bot.command()
 async def balance(ctx):
     u = get_user(ctx.author.id)
