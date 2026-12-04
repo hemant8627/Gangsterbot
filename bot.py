@@ -60,7 +60,8 @@ async def ping(ctx):
     await ctx.send("Pong! Bot zinda hai")
 @bot.command()
 async def balance(ctx):
-    u = get_user(ctx.author.id)
+    import asyncio
+    u = await asyncio.to_thread(get_user, ctx.author.id)
     rank = u.get("rank", u.get("role", "Chotu"))
     if rank == "Chotu":
         color = 0x95a5a6
@@ -86,7 +87,7 @@ async def balance(ctx):
 @bot.command()
 @commands.cooldown(1, 86400, commands.BucketType.user)
 async def daily(ctx):
-    u = get_user(ctx.author.id)
+    u = await asyncio.to_thread(get_user, ctx.author.id)
     u['coins'] += 500
     save_user(u)
     await ctx.send(f"{ctx.author.mention} Roz ka hafta mil gaya! +500 coins")
@@ -94,7 +95,7 @@ async def daily(ctx):
 @bot.command()
 @commands.cooldown(1, 3600, commands.BucketType.user)
 async def work(ctx):
-    u = get_user(ctx.author.id)
+    u = await asyncio.to_thread(get_user, ctx.author.id)
     earn = random.randint(100, 400)
     u['coins'] += earn
     save_user(u)
@@ -102,7 +103,7 @@ async def work(ctx):
 
 @bot.command()
 async def crime(ctx):
-    u = get_user(ctx.author.id)
+    u = await asyncio.to_thread(get_user, ctx.author.id)
     if u['jail'] == 1:
         await ctx.send("Tu abhi Jail me hai! Pehle !lawyer likh")
         return
@@ -120,7 +121,7 @@ async def crime(ctx):
 
 @bot.command()
 async def lawyer(ctx):
-    u = get_user(ctx.author.id)
+    u = await asyncio.to_thread(get_user, ctx.author.id)
     if u['jail'] == 0:
         await ctx.send("Tu jail me hai hi nahi!")
         return
@@ -159,7 +160,7 @@ async def setbusiness(ctx, member: dc.Member = None, item: str = None):
         "mumbai": "Mumbai Territory"
     }
 
-    u = get_user(member.id)
+    u = await asyncio.to_thread(get_user, member.id)
     u['business'] = names.get(item.lower(), item)
     save_user(u)
     await ctx.send(f"{member.mention} ko {u['business']} wapas de diya!")
