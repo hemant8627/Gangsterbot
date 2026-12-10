@@ -280,7 +280,6 @@ async def unmute(ctx, member: dc.Member = None):
 async def helpme(ctx):
     await ctx.send("**GANGSTER BOT - BODYGUARD MODE**\n\n💰 !balance / !daily / !work / !crime\n🛒 !shop / !buy / !collect\n🎲 !dice / !coinflip / !gangwar\n🎟️ !ticket - Ticket banao / !close - Ticket band\n🛡️ !ban / !kick / !mute / !unmute - Sirf Owner\n👑 Gangster se baat karo - 'gangster isko timeout de'")
 
-# ============ BODYGUARD - EK HI on_message (FIXED) ============
 @bot.event
 async def on_message(message):
     if message.author.bot or not message.guild:
@@ -290,7 +289,23 @@ async def on_message(message):
     owner_id = message.guild.owner_id
     is_boss = message.author.id == owner_id
 
-    # --- 1. AUTO BODYGUARD: Koi Owner ko tag karke ganda bole ---
+    # REPLY CHECK - Kya bot ke message pe reply hai?
+    is_reply_to_bot = False
+    if message.reference:
+        try:
+            if message.reference.resolved and message.reference.resolved.author.id == bot.user.id:
+                is_reply_to_bot = True
+            else:
+                replied_msg = await message.channel.fetch_message(message.reference.message_id)
+                if replied_msg.author.id == bot.user.id:
+                    is_reply_to_bot = True
+        except:
+            pass
+
+    # Kya bot ko bulaya? - gangster likha ho YA tag kiya ho YA reply kiya ho
+    is_called = "gangster" in text or bot.user in message.mentions or is_reply_to_bot
+
+    # AUTO BODYGUARD
     BAD_WORDS = ["gandu", "madarchod", "bhosdi", "chutiya", "mc", "bc", "bkl", "laude", "harami", "kutta", "randi"]
     is_targeting_owner = False
     if message.guild.owner in message.mentions:
@@ -303,116 +318,69 @@ async def on_message(message):
         except: pass
         try: await message.author.timeout(dt.timedelta(minutes=10), reason="Owner ko ganda bola")
         except: pass
-        roast = random.choice(ROAST_LINES)
-        await message.channel.send(f"{message.author.mention} {roast}")
+        await message.channel.send(f"{message.author.mention} {random.choice(ROAST_LINES)}")
         return
 
-    # --- 2. BOSS COMMANDS: "gangster ..." ---
-    if "gangster" in text:
-        if not is_boss:
-            await message.channel.send("Tu nahi bol sakta, main sirf apne Boss (Server Owner) ki sunta hun! 😎")
-            await bot.process_commands(message)
-            return
+    if not is_called:
+        await bot.process_commands(message)
+        return
 
-        # Target nikalo
-        others = [m for m in message.mentions if m.id != bot.user.id]
-        target = others[0] if others else None
+    others = [m for m in message.mentions if m.id != bot.user.id]
+    target = others[0] if others else None
 
-        # A) Kya kar sakte ho?
-        if "kya kar sakte" in text or "kya-kya" in text or "kya kar" in text:
-            await message.channel.send("Boss, aap bas naam lo... Jisko bologe usko **Ban** kar dunga, **Mute** kar dunga, **Timeout** de dunga, **Kick** kar dunga. Aur bologe to uski aisi **Roast** kar dunga ki poora server has has ke pagal ho jayega! 😎 Aapke liye to kuch bhi kar dunga Boss!")
-            await bot.process_commands(message); return
+    is_action = any(x in text for x in ["timeout", "mute", "ban", "kick", "roast", "de do", "de de", "kar do", "kar de"])
+    if is_action and not is_boss:
+        await message.channel.send("Tu nahi bol sakta, main sirf apne Boss (Server Owner) ki sunta hun! 😎")
+        await bot.process_commands(message)
+        return
 
-        # B) Roast
-        if "roast" in text and target:
-            roast = random.choice(ROAST_LINES)
-            await message.channel.send(f"{target.mention} {roast}")
-            await bot.process_commands(message); return
+    if "kya kar sakte" in text or "kya-kya" in text:
+        await message.channel.send("Boss, aap bas naam lo... Jisko bologe usko **Ban** kar dunga, **Mute** kar dunga, **Timeout** de dunga, **Kick** kar dunga. Aur bologe to uski aisi **Roast** kar dunga ki poora server has has ke pagal ho jayega! 😎")
+        await bot.process_commands(message); return
 
-        # C) Timeout / Mute
-        if "timeout" in text or "mute" in text:
-            if not target: await message.channel.send("Kisko Boss?"); await bot.process_commands(message); return
-            minutes = 10
-            if "1 ghanta" in text or "60" in text: minutes = 60
-            elif "5 minute" in text: minutes = 5
-            elif "30 minute" in text: minutes = 30
-            try:
-                await target.timeout(dt.timedelta(minutes=minutes), reason="Boss ne bola")
-                await message.channel.send(f"Ho gaya Boss! {target.mention} ko {minutes} minute timeout kar diya! 🔥")
-            except Exception as e:
-                print(e); await message.channel.send("Nahi ho paya Boss, mere paas permission nahi hai!")
-            await bot.process_commands(message); return
+    if target and "roast" in text:
+        await message.channel.send(f"{target.mention} {random.choice(ROAST_LINES)}")
+        await bot.process_commands(message); return
 
-        # D) Ban
-        if "ban" in text:
-            if not target: await message.channel.send("Kisko Boss?"); await bot.process_commands(message); return
-            try:
-                await target.ban(reason="Boss ne bola"); await message.channel.send(f"Ho gaya Boss! {target.mention} ko ban kar diya! 🔥")
-            except: await message.channel.send("Nahi ho paya Boss!")
-            await bot.process_commands(message); return
+    if target and ("timeout" in text or "mute" in text):
+        minutes = 10
+        if "1 ghanta" in text or "60" in text: minutes = 60
+        elif "5 minute" in text: minutes = 5
+        elif "30 minute" in text: minutes = 30
+        try:
+            await target.timeout(dt.timedelta(minutes=minutes), reason="Boss ne bola")
+            await message.channel.send(f"Ho gaya Boss! {target.mention} ko {minutes} minute timeout kar diya! 🔥")
+        except:
+            await message.channel.send("Nahi ho paya Boss, mere paas permission nahi hai! Role upar kar do.")
+        await bot.process_commands(message); return
 
-        # E) Kick
-        if "kick" in text:
-            if not target: await message.channel.send("Kisko Boss?"); await bot.process_commands(message); return
-            try:
-                await target.kick(); await message.channel.send(f"Ho gaya Boss! {target.mention} ko kick kar diya!")
-            except: await message.channel.send("Nahi ho paya Boss!")
-            await bot.process_commands(message); return
+    if target and "ban" in text:
+        try:
+            await target.ban(reason="Boss ne bola"); await message.channel.send(f"Ho gaya Boss! {target.mention} ko ban kar diya! 🔥")
+        except: await message.channel.send("Nahi ho paya Boss!")
+        await bot.process_commands(message); return
 
-        # F) Coins / Business / Role dena - "gangster isko 500 coins de do"
-        if target and ("de do" in text or "de de" in text or "kar do" in text or "kar de" in text):
-            u = get_user(target.id)
-            clean = text
-            for m in message.mentions:
-                clean = clean.replace(f"<@{m.id}>", "").replace(f"<@!{m.id}>", "")
-            # SET coins
-            if "kar do" in clean or "kar de" in clean:
-                mm = re.search(r'(\d+(?:\.\d+)?)\s*(k|m)?', clean)
-                if mm:
-                    num = float(mm.group(1))
-                    if mm.group(2) == "k": num *= 1000
-                    if mm.group(2) == "m": num *= 1000000
-                    u['coins'] = int(num); save_user(u)
-                    await message.channel.send(f"Ho gaya Boss! {target.mention} ke coins {int(num)} kar diye 💰")
-                    await bot.process_commands(message); return
-            coin_match = re.search(r'(\d+(?:\.\d+)?)\s*(k|m)?\s*coin', clean)
-            if coin_match:
-                amt = float(coin_match.group(1))
-                if coin_match.group(2) == "k": amt *= 1000
-                if coin_match.group(2) == "m": amt *= 1000000
-                u['coins'] += int(amt); save_user(u)
-                await message.channel.send(f"Ho gaya Boss! {target.mention} ko {int(amt)} coins de diye 💰")
-                await bot.process_commands(message); return
-            names = {"chai": "Chai Dukaan", "car": "Car Showroom", "showroom": "Car Showroom", "delhi": "Delhi Territory", "mumbai": "Mumbai Territory", "mathura": "Mathura Territory", "pistol": "Pistol", "chotu": "Chotu Gangster", "don": "Don", "mafia": "Mafia King"}
-            for k, full in names.items():
-                if k in text:
-                    if k in ["chotu","don","mafia"]: u['rank'] = full; u['role'] = full
-                    elif k in ["pistol"]: u['weapon'] = full
-                    elif "territory" in full.lower(): u['territory'] = full
-                    else: u['business'] = full
-                    save_user(u); await message.channel.send(f"Ho gaya Boss! {target.mention} ko {full} de diya 👑")
-                    await bot.process_commands(message); return
+    if target and "kick" in text:
+        try:
+            await target.kick(); await message.channel.send(f"Ho gaya Boss! {target.mention} ko kick kar diya!")
+        except: await message.channel.send("Nahi ho paya Boss!")
+        await bot.process_commands(message); return
 
-        # G) Pucho - "gangster iske paas kya hai?"
-        if target and ("kya hai" in text or "kaun" in text or "konsa" in text):
-            u = get_user(target.id)
-            await message.channel.send(f"{target.mention} ke paas - Coins: {u['coins']}, Business: {u['business']}, Territory: {u['territory']}, Weapon: {u['weapon']} 🏪")
-            await bot.process_commands(message); return
-
-        # H) Normal baat - AI se jawab
-        if not target:
-            prompt = message.content
-            try:
-                r = requests.post("https://api.groq.com/openai/v1/chat/completions",
-                    headers={"Authorization": f"Bearer {GROQ_KEY}", "Content-Type": "application/json"},
-                    json={"model": "openai/gpt-oss-120b",
-                          "messages": [{"role": "system", "content": "Tu Gangster hai, Mumbai ka bhai. Hinglish me baat kar, thoda attitude, thoda funny, chota jawab de."},
-                                       {"role": "user", "content": prompt}]}, timeout=25)
-                reply = r.json()["choices"][0]["message"]["content"]
-                await message.reply(reply[:2000])
-            except:
-                await message.reply("Abe system hang ho gaya, thodi der baad bol!")
-            await bot.process_commands(message); return
+    # NORMAL BAAT - gangster hello ho ya Reply me hello ho, dono pe jawab
+    if not target or is_reply_to_bot:
+        prompt = message.content.replace(f"<@{bot.user.id}>", "").replace(f"<@!{bot.user.id}>", "").strip()
+        if not prompt: prompt = "hi"
+        try:
+            r = requests.post("https://api.groq.com/openai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {GROQ_KEY}", "Content-Type": "application/json"},
+                json={"model": "openai/gpt-oss-120b",
+                      "messages": [{"role": "system", "content": "Tu Gangster hai, Mumbai ka bhai. Hinglish me baat kar, thoda attitude, thoda funny, chota jawab de."},
+                                   {"role": "user", "content": prompt}]}, timeout=25)
+            reply = r.json()["choices"][0]["message"]["content"]
+            await message.reply(reply[:2000])
+        except:
+            await message.reply("Abe system hang ho gaya, thodi der baad bol!")
+        await bot.process_commands(message); return
 
     await bot.process_commands(message)
 
