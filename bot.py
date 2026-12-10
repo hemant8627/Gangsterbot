@@ -285,9 +285,23 @@ async def on_message(message):
     if message.author.bot or not message.guild:
         return
 
+    # OWNER CHECK - Boss ko koi rok nahi sakta
+    is_boss = message.author.id == message.guild.owner_id
+
+    # CHAT CHANNEL ME COMMAND BLOCK - Sirf Boss ko chhod ke
+    CHAT_CHANNEL_ID = 1521188563901874378  # Tera chat wala channel
+    BLOCK_COMMANDS = ["balance", "work", "daily", "beg", "crime", "rob", "deposit", "withdraw", "leaderboard", "shop", "buy"]
+
+    msg_lower = message.content.lower().strip()
+
+    if not is_boss and message.channel.id == CHAT_CHANNEL_ID:
+        for cmd in BLOCK_COMMANDS:
+            if msg_lower.startswith(f"!{cmd}") or msg_lower.startswith(f"/{cmd}"):
+                await message.reply(f"Abe {message.author.mention} is channel me ye sab nahi batata main! 😎 Ye `!{cmd}` wala hisaab-kitab **#bot-commands** wale channel me ja ke puch, wahan sab bata dunga. Yahan bas bakchodi kar, baat kar mere se!")
+                return
+
     text = message.content.lower()
     owner_id = message.guild.owner_id
-    is_boss = message.author.id == owner_id
 
     # REPLY CHECK - Kya bot ke message pe reply hai?
     is_reply_to_bot = False
@@ -366,7 +380,7 @@ async def on_message(message):
         except: await message.channel.send("Nahi ho paya Boss!")
         await bot.process_commands(message); return
 
-    # NORMAL BAAT - gangster hello ho ya Reply me hello ho, dono pe jawab
+    # NORMAL BAAT
     if not target or is_reply_to_bot:
         prompt = message.content.replace(f"<@{bot.user.id}>", "").replace(f"<@!{bot.user.id}>", "").strip()
         if not prompt: prompt = "hi"
@@ -383,5 +397,4 @@ async def on_message(message):
         await bot.process_commands(message); return
 
     await bot.process_commands(message)
-
 bot.run(os.getenv('DISCORD_TOKEN'))
