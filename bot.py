@@ -77,7 +77,58 @@ async def on_command_error(ctx, error):
         return
     print(f"ERROR: {error}", flush=True)
     await ctx.send(f"Error aaya: {error}")
+# --- TICKET BUTTONS ---
+class TicketButtons(dc.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
 
+    @dc.ui.button(label="Claim", style=dc.ButtonStyle.primary, emoji="🙋")
+    async def claim(self, interaction: dc.Interaction, button: dc.ui.Button):
+        await interaction.response.send_message(f"{interaction.user.mention} ne ticket claim kar liya ✅", ephemeral=False)
+
+    @dc.ui.button(label="Close", style=dc.ButtonStyle.danger, emoji="🔒")
+    async def close(self, interaction: dc.Interaction, button: dc.ui.Button):
+        await interaction.response.send_message("Ticket 5 second me close ho raha hai... 🔒")
+        await asyncio.sleep(2)
+        await interaction.channel.delete()
+
+class PanelView(dc.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+    async def make_ticket(self, interaction, ticket_type):
+        guild = interaction.guild
+        user = interaction.user
+        category = dc.utils.get(guild.categories, name="TICKETS")
+        if not category:
+            category = await guild.create_category("TICKETS")
+        for ch in category.channels:
+            if ch.name == f"{ticket_type}-{user.name.lower()}":
+                await interaction.response.send_message(f"Tera ticket pehle se khula hai {ch.mention}", ephemeral=True)
+                return
+        overwrites = {
+            guild.default_role: dc.PermissionOverwrite(read_messages=False),
+            user: dc.PermissionOverwrite(read_messages=True, send_messages=True),
+            guild.me: dc.PermissionOverwrite(read_messages=True, send_messages=True)
+        }
+        channel = await guild.create_text_channel(f"{ticket_type}-{user.name}", category=category, overwrites=overwrites)
+        if ticket_type == "help":
+            title = "🆘 GENERAL HELP"
+            desc = f"{user.mention} Apni problem batao, Staff aata hi hoga."
+        else:
+            title = "🎁 CLAIM REWARD"
+            desc = f"{user.mention} Apna IGN aur kis cheez ka reward hai wo batao."
+        embed = dc.Embed(title=title, description=f"{desc}\n\n**Close ke liye:** Upar 🔒 dabao ya `ticket close gangster` likho.", color=dc.Color.green())
+        await channel.send(embed=embed, view=TicketButtons())
+        await interaction.response.send_message(f"Tera ticket ban gaya {channel.mention} ✅", ephemeral=True)
+
+    @dc.ui.button(label="General Help", style=dc.ButtonStyle.primary, emoji="🆘")
+    async def help_btn(self, interaction: dc.Interaction, button: dc.ui.Button):
+        await self.make_ticket(interaction, "help")
+
+    @dc.ui.button(label="Claim Reward", style=dc.ButtonStyle.success, emoji="🎁")
+    async def reward_btn(self, interaction: dc.Interaction, button: dc.ui.Button):
+        await self.make_ticket(interaction, "reward")
 @bot.event
 async def on_ready():
     print(f'Bot {bot.user} is Online!')
@@ -234,23 +285,20 @@ async def leaderboard(ctx):
 
 # ============ NAYA - TICKET + MODERATION ============
 @bot.command()
-async def ticket(ctx, *, reason="Help chahiye"):
-    overwrites = {
-        ctx.guild.default_role: dc.PermissionOverwrite(read_messages=False),
-        ctx.author: dc.PermissionOverwrite(read_messages=True, send_messages=True),
-        ctx.guild.me: dc.PermissionOverwrite(read_messages=True, send_messages=True)
-    }
-    ch = await ctx.guild.create_text_channel(f"ticket-{ctx.author.name}", overwrites=overwrites)
-    await ch.send(f"{ctx.author.mention} Ji sir, batayie kya help chahiye? 😎\n**Reason:** {reason}\nStaff apply karna hai? Khelne me dikkat hai? Yahan likh do.")
-    await ctx.send(f"Ticket ban gaya {ctx.author.mention} -> {ch.mention}")
+async def panel(ctx):
+    if not is_owner(ctx):
+        await ctx.send("Ye sirf Boss kar sakta hai! 😎")
+        return
+    embed = dc.Embed(title="🎫 GANGSTER SUPPORT", description="**Help Chahiye Ya Reward Claim Karna Hai?**\n\n🆘 **General Help** - Koi bhi problem ke liye\n🎁 **Claim Reward** - Apna reward claim karne ke liye\n\nNeeche apna option choose karo 👇", color=dc.Color.gold())
+    embed.set_footer(text="Gangster Bot | Support System")
+    await ctx.send(embed=embed, view=PanelView())
 
 @bot.command()
 async def close(ctx):
-    if "ticket-" in ctx.channel.name:
+    if "ticket-" in ctx.channel.name or "help-" in ctx.channel.name or "reward-" in ctx.channel.name:
         await ctx.send("Ticket band ho raha hai..."); await asyncio.sleep(2); await ctx.channel.delete()
     else:
         await ctx.send("Ye ticket channel nahi hai!")
-
 @bot.command()
 async def ban(ctx, member: dc.Member = None, *, reason="Boss ne bola"):
     if not is_owner(ctx): await ctx.send("Ye sirf Server Owner kar sakta hai!"); return
@@ -284,7 +332,13 @@ async def helpme(ctx):
 async def on_message(message):
     if message.author.bot or not message.guild:
         return
-
+    # TICKET CLOSE GANGSTER
+    if message.content.lower().strip() == "ticket close gangster":
+        if "ticket-" in message.channel.name or "help-" in message.channel.name or "reward-" in message.channel.name:
+            await message.channel.send("Ok Gangster, Ticket close kar raha hu... 🔒")
+            await asyncio.sleep(2)
+            await message.channel.delete()
+            return
     # OWNER CHECK - Boss ko koi rok nahi sakta
     is_boss = message.author.id == message.guild.owner_id
 
