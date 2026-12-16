@@ -56,7 +56,7 @@ def get_user(uid):
     uid = str(uid)
     u = users_col.find_one({"_id": uid})
     if not u:
-        u = {"_id": uid, "coins": 1000, "role": "Chotu", "rank": "Chotu", "weapon": "None", "business": "None", "territory": "None", "jail": 0, "last_collect": 0, "last_car": 0}
+        u = {"_id": uid, "coins": 1000, "role": "Chotu", "rank": "Chotu", "weapon": "None", "business": "None", "territory": "None", "jail": 0, "last_collect": 0, "last_car": 0, "last_territory": 0}
         users_col.insert_one(u)
     return u
 
@@ -95,6 +95,7 @@ async def on_command_error(ctx, error):
         return
     print(f"ERROR: {error}", flush=True)
     await ctx.send(f"Error aaya: {error}")
+
 # --- TICKET BUTTONS ---
 class TicketButtons(dc.ui.View):
     def __init__(self):
@@ -147,6 +148,7 @@ class PanelView(dc.ui.View):
     @dc.ui.button(label="Claim Reward", style=dc.ButtonStyle.success, emoji="🎁")
     async def reward_btn(self, interaction: dc.Interaction, button: dc.ui.Button):
         await self.make_ticket(interaction, "reward")
+
 @bot.event
 async def on_ready():
     print(f'Bot {bot.user} is Online!')
@@ -229,14 +231,24 @@ async def shop(ctx):
     embed.add_field(name="🏆 ROLES", value="**Chotu** - 500\n`!buy chotu`\n**Don** - 5000\n`!buy don`\n**Mafia King** - 20000\n`!buy mafia`", inline=False)
     embed.add_field(name="🔫 WEAPONS", value="**Pistol** - 3000\n`!buy pistol`\n**AK-47** - 10000\n`!buy ak47`", inline=False)
     embed.add_field(name="🏪 BUSINESS", value="**Chai Dukaan** - 5000\n`!buy chai`\n**Car Showroom** - 20000\n`!buy car`", inline=False)
-    embed.add_field(name="📍 TERRITORY", value="**Delhi** - 15000\n`!buy delhi`\n**Mathura** - 10000\n`!buy mathura`", inline=False)
+    embed.add_field(name="📍 TERRITORY", value="**Delhi** - 500000\n`!buy delhi`\n**Mathura** - 10000\n`!buy mathura`", inline=False)
     embed.set_footer(text="Gangster Bot | Paise bachao, Empire banao 👑")
     await ctx.send(embed=embed)
 
 @bot.command()
 async def buy(ctx, item=None):
     u = get_user(ctx.author.id)
-    prices = {"chotu": (500, "role", "Chotu Gangster"), "don": (5000, "role", "Don"), "mafia": (20000, "role", "Mafia King"), "pistol": (3000, "weapon", "Pistol"), "ak47": (10000, "weapon", "AK-47"), "chai": (5000, "business", "Chai Dukaan"), "car": (20000, "business", "Car Showroom"), "delhi": (15000, "territory", "Delhi"), "mathura": (10000, "territory", "Mathura")}
+    prices = {
+        "chotu": (500, "role", "Chotu Gangster"),
+        "don": (5000, "role", "Don"),
+        "mafia": (20000, "role", "Mafia King"),
+        "pistol": (3000, "weapon", "Pistol"),
+        "ak47": (10000, "weapon", "AK-47"),
+        "chai": (5000, "business", "Chai Dukaan"),
+        "car": (20000, "business", "Car Showroom"),
+        "delhi": (500000, "territory", "Delhi"),
+        "mathura": (10000, "territory", "Mathura")
+    }
     if item not in prices:
         await ctx.send("!shop dekh ke !buy chotu / don / pistol / chai / delhi likh"); return
     price, typ, name = prices[item]
@@ -249,22 +261,45 @@ async def buy(ctx, item=None):
 
 @bot.command()
 async def collect(ctx):
-    u = get_user(ctx.author.id); now = time.time(); income = 0
+    u = get_user(ctx.author.id)
+    now = time.time()
+    income = 0
+
+    # Business collection
     if u['business'] == "Chai Dukaan":
         last = u.get('last_collect', 0)
         if now - last < 1200:
-            left = int((1200 - (now - last)) // 60); await ctx.send(f"Abhi dukan me paisa nahi aaya! {left} minute baad aana"); return
-        u['last_collect'] = now; income = 1000
+            left = int((1200 - (now - last)) // 60)
+            await ctx.send(f"Abhi dukan me paisa nahi aaya! {left} minute baad aana")
+            return
+        u['last_collect'] = now
+        income = 1000
     elif u['business'] == "Car Showroom":
         last = u.get('last_car', 0)
         if now - last < 86400:
-            left = int((86400 - (now - last)) // 3600); await ctx.send(f"Car Showroom ka paisa 24 ghante baad milega! Abhi {left} ghante bache hain."); return
-        u['last_car'] = now; income = 10000
+            left = int((86400 - (now - last)) // 3600)
+            await ctx.send(f"Car Showroom ka paisa 24 ghante baad milega! Abhi {left} ghante bache hain.")
+            return
+        u['last_car'] = now
+        income = 10000
     else:
-        await ctx.send("Pehle '!shop' se koi Business khareed!"); return
-    if u['territory'] == "Delhi": income += 2000
-    if u['territory'] == "Mathura": income += 1000
-    u['coins'] += income; save_user(u)
+        await ctx.send("Pehle '!shop' se koi Business khareed!")
+        return
+
+    # Territory collection (Delhi has its own 24h cooldown and higher income)
+    if u['territory'] == "Delhi":
+        last_terr = u.get('last_territory', 0)
+        if now - last_terr < 86400:
+            left = int((86400 - (now - last_terr)) // 3600)
+            await ctx.send(f"Delhi territory ka paisa 24 ghante baad milega! Abhi {left} ghante bache hain.")
+            return
+        u['last_territory'] = now
+        income += 70000
+    elif u['territory'] == "Mathura":
+        income += 1000
+
+    u['coins'] += income
+    save_user(u)
     await ctx.send(f"💰 Dukan se {income} G-Coins collect kar liye!")
 
 @bot.command()
@@ -317,6 +352,7 @@ async def close(ctx):
         await ctx.send("Ticket band ho raha hai..."); await asyncio.sleep(2); await ctx.channel.delete()
     else:
         await ctx.send("Ye ticket channel nahi hai!")
+
 @bot.command()
 async def ban(ctx, member: dc.Member = None, *, reason="Boss ne bola"):
     if not is_owner(ctx): await ctx.send("Ye sirf Server Owner kar sakta hai!"); return
@@ -469,4 +505,5 @@ async def on_message(message):
         await bot.process_commands(message); return
 
     await bot.process_commands(message)
+
 bot.run(os.getenv('DISCORD_TOKEN'))
