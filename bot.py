@@ -545,3 +545,8 @@ async def boss(ctx, member: dc.Member = None):
     # Optional: remove any tax-related flags (none exist currently)
     save_user(user_data)
     await ctx.send("Ho gaya Boss, Delhi wapas le li")
+def run_flask():
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
+
+threading.Thread(target=run_flask, daemon=True).start()
+bot.run(os.getenv("DISCORD_TOKEN"))
