@@ -215,6 +215,11 @@ class PanelView(dc.ui.View):
 async def on_ready():
     print(f'Bot {bot.user} is Online!')
     await bot.change_presence(activity=dc.Game(name="!helpme | Gangster Life"))
+    try:
+        synced = await bot.tree.sync()
+        print(f"Synced {len(synced)} commands")
+    except Exception as e:
+        print(e)    
 
 # ============ ECONOMY SYSTEM ============
 @bot.command()
