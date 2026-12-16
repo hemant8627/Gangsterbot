@@ -545,10 +545,7 @@ async def boss(ctx, member: dc.Member = None):
     # Optional: remove any tax-related flags (none exist currently)
     save_user(user_data)
     await ctx.send("Ho gaya Boss, Delhi wapas le li")
-def run_flask():
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
 
-threading.Thread(target=run_flask, daemon=True).start()
 import requests
 
 def gangster_ai_reply(user_text):
@@ -558,7 +555,8 @@ def gangster_ai_reply(user_text):
         data = {"contents": [{"parts": [{"text": f"Tu Gangster hai, Delhi ka Boss hai. Hinglish me attitude me funny me baat kar. Har baar naya jawab de. User bola: {user_text}"}]}]}
         r = requests.post(url, json=data, timeout=15)
         return r.json()["candidates"][0]["content"]["parts"][0]["text"]
-    except:
+        except Exception as e:
+        print(f"GEMINI ERROR: {e}", flush=True)
         return "Boss, thoda network slow hai, fir se bol na 👑"
 @bot.event
 async def on_message(message):
