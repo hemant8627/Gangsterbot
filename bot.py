@@ -549,4 +549,30 @@ def run_flask():
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
 
 threading.Thread(target=run_flask, daemon=True).start()
+import requests
+
+def gangster_ai_reply(user_text):
+    try:
+        headers = {"Authorization": f"Bearer {os.getenv('GROQ_API_KEY')}", "Content-Type": "application/json"}
+        data = {
+            "model": "llama-3.1-8b-instant",
+            "messages": [
+                {"role": "system", "content": "Tu Gangster hai, Delhi ka Boss hai. Tu Hinglish me baat karta hai, thoda attitude me, funny me. Tu Boss ka wafadar hai. Har baar naya jawab de, ek hi jawab mat de."},
+                {"role": "user", "content": user_text}
+            ]
+        }
+        r = requests.post("https://api.groq.com/openai/v1/chat/completions", headers=headers, json=data, timeout=15)
+        return r.json()["choices"][0]["message"]["content"]
+    except:
+        return "Boss, thoda network slow hai, fir se bol na 👑"
+
+@bot.event
+async def on_message(message):
+    if message.author.bot:
+        return
+    text = message.content.lower()
+    if "gangster" in text or bot.user in message.mentions:
+        reply = gangster_ai_reply(message.content)
+        await message.channel.send(reply)
+    await bot.process_commands(message)
 bot.run(os.getenv("DISCORD_TOKEN"))
