@@ -555,7 +555,7 @@ def gangster_ai_reply(user_text):
     try:
         headers = {"Authorization": f"Bearer {os.getenv('GROQ_API_KEY')}", "Content-Type": "application/json"}
         data = {
-            "model": "llama-3.1-8b-instant",
+            "model": "llama-3.3-70b-versatile",
             "messages": [
                 {"role": "system", "content": "Tu Gangster hai, Delhi ka Boss hai. Tu Hinglish me baat karta hai, thoda attitude me, funny me. Tu Boss ka wafadar hai. Har baar naya jawab de, ek hi jawab mat de."},
                 {"role": "user", "content": user_text}
