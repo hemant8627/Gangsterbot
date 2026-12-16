@@ -696,9 +696,12 @@ async def ticketsetup(interaction: discord.Interaction):
     if not interaction.user.guild_permissions.administrator:
         await interaction.response.send_message("❌ Sirf Admin kar sakta hai!", ephemeral=True)
         return
-    embed = discord.Embed(title="🎫 TICKET SETUP - Step 1/3",      
+        embed = discord.Embed(
+        title="TICKET SETUP",
+        description="Step 1: Staff Role Chuno\nStep 2: Log Channel Chuno\nStep 3: Panel Bhejo",
+        color=discord.Color.gold()
+    )
     await interaction.response.send_message(embed=embed, view=SetupView(interaction.user.id), ephemeral=True)
-
 # ---- !close COMMAND ----
 @bot.command(name="close")
 async def close_ticket(ctx):
