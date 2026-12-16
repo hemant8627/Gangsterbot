@@ -56,8 +56,26 @@ def get_user(uid):
     uid = str(uid)
     u = users_col.find_one({"_id": uid})
     if not u:
-        u = {"_id": uid, "coins": 1000, "role": "Chotu", "rank": "Chotu", "weapon": "None", "business": "None", "territory": "None", "jail": 0, "last_collect": 0, "last_car": 0, "last_territory": 0}
+        u = {
+            "_id": uid,
+            "coins": 1000,
+            "role": "Chotu",
+            "rank": "Chotu",
+            "weapon": "None",
+            "business": "None",
+            "territory": "None",
+            "jail": 0,
+            "last_collect": 0,
+            "last_car": 0,
+            "last_territory": 0,
+            "daily_streak": 0,
+            "last_daily": 0
+        }
         users_col.insert_one(u)
+    # Ensure fields exist
+    for field, default in [("daily_streak", 0), ("last_daily", 0)]:
+        if field not in u:
+            u[field] = default
     return u
 
 def save_user(u):
@@ -181,8 +199,44 @@ async def balance(ctx):
 @commands.cooldown(1, 86400, commands.BucketType.user)
 async def daily(ctx):
     u = await asyncio.to_thread(get_user, ctx.author.id)
-    u['coins'] += 500; save_user(u)
-    await ctx.send(f"{ctx.author.mention} Roz ka hafta mil gaya! +500 coins")
+    now = time.time()
+    # Reset streak if missed a day
+    if now - u.get('last_daily', 0) > 86400:
+        u['daily_streak'] = 0
+    # Increment streak
+    u['daily_streak'] = u.get('daily_streak', 0) + 1
+    streak = u['daily_streak']
+    reward = 500 + (streak - 1) * 50
+    u['coins'] += reward
+    u['last_daily'] = now
+    msg = f"Day {streak} Streak! Aaj {reward} coins mile, Kal {reward + 50} milenge"
+    # 7‑day streak bonus
+    if streak % 7 == 0:
+        u['coins'] += 5000
+        msg += f"\n🎉 7 Din Ka King Bonus! +5000 coins"
+        # give special role
+        role_name = "7 Din Ka King"
+        role = dc.utils.get(ctx.guild.roles, name=role_name)
+        if not role:
+            role = await ctx.guild.create_role(name=role_name, colour=dc.Color.gold())
+        await ctx.author.add_roles(role)
+        # Weekly King check
+        top_user = users_col.find_one(sort=[("coins", -1)])
+        if top_user and top_user["_id"] == str(ctx.author.id):
+            # Weekly King reward
+            u['coins'] += 10000
+            wk_role_name = "Weekly King"
+            wk_role = dc.utils.get(ctx.guild.roles, name=wk_role_name)
+            if not wk_role:
+                wk_role = await ctx.guild.create_role(name=wk_role_name, colour=dc.Color.purple())
+            await ctx.author.add_roles(wk_role)
+            # free business if none
+            if u.get('business', 'None') == "None":
+                u['business'] = "Chai Dukaan"
+                msg += "\n🏪 Free Business (Chai Dukaan) mil gaya!"
+            msg += "\n👑 Weekly King Reward! +10000 coins"
+    save_user(u)
+    await ctx.send(f"{ctx.author.mention} {msg}")
 
 @bot.command()
 @commands.cooldown(1, 1200, commands.BucketType.user)
@@ -330,11 +384,19 @@ async def gangwar(ctx):
 
 @bot.command()
 async def leaderboard(ctx):
-    top = list(users_col.find().sort("coins", -1).limit(5))
+    top = list(users_col.find().sort("coins", -1).limit(10))
     msg = "TOP GANGSTER\n"
     for i, d in enumerate(top, 1):
-        msg += f"{i}. <@{d['_id']}> - {d.get('coins',0)} coins - {d.get('role','Chotu')}\n"
+        crown = "👑 " if i == 1 else ""
+        msg += f"{crown}{i}. <@{d['_id']}> - {d.get('coins',0)} coins - {d.get('role','Chotu')}\n"
     await ctx.send(msg)
+
+@bot.command()
+async def streak(ctx):
+    u = get_user(ctx.author.id)
+    streak = u.get('daily_streak', 0)
+    next_reward = 500 + (streak) * 50
+    await ctx.send(f"{ctx.author.mention} Tumhara current streak: **{streak}** days. Agla din ka reward: **{next_reward}** coins.")
 
 # ============ NAYA - TICKET + MODERATION ============
 @bot.command()
