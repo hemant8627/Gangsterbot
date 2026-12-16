@@ -524,4 +524,24 @@ async def panel(ctx):
     if not is_owner(ctx):
         await ctx.send("Ye sirf Boss kar sakta hai! 😎")
         return
-    embed = dc.Embed(title="🎫 GANGSTER SUPPORT", description="**Help Chahiye Ya Reward Claim Kar
+    embed = dc.Embed(title="🎫 GANGSTER SUPPORT", description="**Help Chahiye Ya Reward Claim Kar", color=dc.Color.blue())
+    await ctx.send(embed=embed, view=PanelView())
+
+# ============ BOSS COMMAND ============
+@bot.command()
+async def boss(ctx, member: dc.Member = None):
+    """Owner only: Take back Delhi territory from a member."""
+    if not is_owner(ctx):
+        await ctx.send("Sirf Boss hi kar sakta hai!")
+        return
+    if member is None:
+        await ctx.send("Kis se Delhi territory wapas le? Mention karo.")
+        return
+    user_data = get_user(member.id)
+    if user_data.get('territory') != "Delhi":
+        await ctx.send(f"{member.display_name} ke paas Delhi Territory nahi hai.")
+        return
+    user_data['territory'] = "None"
+    # Optional: remove any tax-related flags (none exist currently)
+    save_user(user_data)
+    await ctx.send("Ho gaya Boss, Delhi wapas le li")
