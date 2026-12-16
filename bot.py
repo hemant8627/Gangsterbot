@@ -550,8 +550,8 @@ def gangster_ai_reply(user_text):
     try:
         key = os.getenv('GEMINI_API_KEY')
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={key}"
-        data = {"contents": [{"parts": [{"text": f"Tu Gangster hai, Delhi ka Boss hai. Hinglish me attitude me funny me baat kar. Har baar naya jawab de. User bola: {user_text}"}]}]}
-        r = requests.post(url, json=data, timeout=15)
+        data = {"contents": [{"parts": [{"text": f"Tu Delhi ka Gangster Don hai. Hinglish me 1-2 line me hi chhota, khatarnak, funny attitude wala jawab de. Lamba mat likh. User: {user_text}"}]}], "generationConfig": {"maxOutputTokens": 80, "temperature": 0.9}}
+        r = requests.post(url, json=data, timeout=10)
         return r.json()["candidates"][0]["content"]["parts"][0]["text"]
     except Exception as e:
         print(f"GEMINI ERROR: {e} - {r.text[:200]}", flush=True)
