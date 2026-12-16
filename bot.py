@@ -8,7 +8,8 @@ import time
 
 import discord as dc
 from discord.ext import commands
-from flask import Flask
+ from flask import Flask, request, jsonify
+from flask_cors import CORS
 import requests
 
 # --- MONGODB SETUP ---
@@ -22,7 +23,19 @@ app = Flask(__name__)
 @app.route('/')
 def home():
     return "Gangster Bot Online!"
+shops_col = db['shops']
+CORS(app)
 
+@app.route('/api/shops')
+def get_shops():
+    shops = list(shops_col.find({}, {"_id": 0}))
+    return jsonify({"shops": shops})
+
+@app.route('/api/add-shop', methods=['POST'])
+def add_shop():
+    data = request.json
+    shops_col.insert_one(data)
+    return jsonify({"status": "ok"})
 def run_flask():
     app.run(host='0.0.0.0', port=10000)
 threading.Thread(target=run_flask).start()
