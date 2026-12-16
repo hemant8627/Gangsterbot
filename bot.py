@@ -546,8 +546,6 @@ async def boss(ctx, member: dc.Member = None):
     save_user(user_data)
     await ctx.send("Ho gaya Boss, Delhi wapas le li")
 
-import requests
-
 def gangster_ai_reply(user_text):
     try:
         key = os.getenv('GEMINI_API_KEY')
@@ -555,7 +553,7 @@ def gangster_ai_reply(user_text):
         data = {"contents": [{"parts": [{"text": f"Tu Gangster hai, Delhi ka Boss hai. Hinglish me attitude me funny me baat kar. Har baar naya jawab de. User bola: {user_text}"}]}]}
         r = requests.post(url, json=data, timeout=15)
         return r.json()["candidates"][0]["content"]["parts"][0]["text"]
-        except Exception as e:
+    except Exception as e:
         print(f"GEMINI ERROR: {e}", flush=True)
         return "Boss, thoda network slow hai, fir se bol na 👑"
 @bot.event
