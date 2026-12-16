@@ -9,7 +9,7 @@ import time
 import discord as dc
 from discord.ext import commands
 from flask import Flask, request, jsonify
-from flask_cors import CORS
+
 import requests
 
 # --- MONGODB SETUP ---
@@ -24,7 +24,12 @@ app = Flask(__name__)
 def home():
     return "Gangster Bot Online!"
 shops_col = db['shops']
-CORS(app)
+@app.after_request
+def add_cors(response):
+    response.headers['Access-Control-Allow-Origin'] = '*'
+    response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
+    response.headers['Access-Control-Allow-Methods'] = 'GET, POST'
+    return response
 
 @app.route('/api/shops')
 def get_shops():
