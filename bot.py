@@ -553,19 +553,13 @@ import requests
 
 def gangster_ai_reply(user_text):
     try:
-        headers = {"Authorization": f"Bearer {os.getenv('GROQ_API_KEY')}", "Content-Type": "application/json"}
-        data = {
-            "model": "llama-3.3-70b-versatile",
-            "messages": [
-                {"role": "system", "content": "Tu Gangster hai, Delhi ka Boss hai. Tu Hinglish me baat karta hai, thoda attitude me, funny me. Tu Boss ka wafadar hai. Har baar naya jawab de, ek hi jawab mat de."},
-                {"role": "user", "content": user_text}
-            ]
-        }
-        r = requests.post("https://api.groq.com/openai/v1/chat/completions", headers=headers, json=data, timeout=15)
-        return r.json()["choices"][0]["message"]["content"]
+        key = os.getenv('GEMINI_API_KEY')
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={key}"
+        data = {"contents": [{"parts": [{"text": f"Tu Gangster hai, Delhi ka Boss hai. Hinglish me attitude me funny me baat kar. Har baar naya jawab de. User bola: {user_text}"}]}]}
+        r = requests.post(url, json=data, timeout=15)
+        return r.json()["candidates"][0]["content"]["parts"][0]["text"]
     except:
         return "Boss, thoda network slow hai, fir se bol na 👑"
-
 @bot.event
 async def on_message(message):
     if message.author.bot:
