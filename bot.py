@@ -573,5 +573,151 @@ async def on_message(message):
         reply = gangster_ai_reply(message.content, is_boss=is_boss)
         await message.channel.send(reply)
     await bot.process_commands(message)
-        
+  # --- TICKET SETUP SYSTEM - NEW (Purane code ko mat chhedna) ---
+import json, os, discord
+from discord.ext import commands
+from discord import app_commands
+
+TICKET_CONFIG_FILE = "ticket_config.json"
+
+def load_ticket_config():
+    if os.path.exists(TICKET_CONFIG_FILE):
+        with open(TICKET_CONFIG_FILE, "r") as f:
+            return json.load(f)
+    return {}
+
+def save_ticket_config(data):
+    with open(TICKET_CONFIG_FILE, "w") as f:
+        json.dump(data, f, indent=4)
+
+# ---- PANEL WALA BUTTON (Yehi purana wala panel hai) ----
+class TicketOpenView(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+    @discord.ui.button(label="🎫 Ticket Kholo", style=discord.ButtonStyle.primary, custom_id="open_ticket_btn")
+    async def open_ticket(self, interaction: discord.Interaction, button: discord.ui.Button):
+        config = load_ticket_config()
+        guild_id = str(interaction.guild.id)
+        if guild_id not in config:
+            await interaction.response.send_message("❌ Ticket setup abhi nahi hua hai! Admin se /ticketsetup karwayein.", ephemeral=True)
+            return
+
+        staff_roles = config[guild_id].get("staff_roles", [])
+        # Pehle se ticket hai to wahi de de
+        for ch in interaction.guild.text_channels:
+            if ch.name == f"ticket-{interaction.user.name.lower()}":
+                await interaction.response.send_message(f"⚠️ Tera ticket pehle se khula hai: {ch.mention}", ephemeral=True)
+                return
+
+        overwrites = {
+            interaction.guild.default_role: discord.PermissionOverwrite(view_channel=False),
+            interaction.user: discord.PermissionOverwrite(view_channel=True, send_messages=True, read_message_history=True),
+            interaction.guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True, manage_channels=True)
+        }
+        for rid in staff_roles:
+            role = interaction.guild.get_role(int(rid))
+            if role:
+                overwrites[role] = discord.PermissionOverwrite(view_channel=True, send_messages=True, read_message_history=True)
+
+        channel = await interaction.guild.create_text_channel(f"ticket-{interaction.user.name}", overwrites=overwrites)
+        await interaction.response.send_message(f"✅ Tera ticket ban gaya: {channel.mention}", ephemeral=True)
+        await channel.send(f"Hello {interaction.user.mention}, apni problem batao, Staff abhi aayega!\nBand karne ke liye `!close` likho.")
+
+# ---- SETUP KE BUTTONS ----
+class SetupView(discord.ui.View):
+    def __init__(self, author_id):
+        super().__init__(timeout=300)
+        self.author_id = author_id
+
+    async def check_admin(self, interaction):
+        if interaction.user.id != self.author_id:
+            await interaction.response.send_message("❌ Ye setup sirf Admin kar sakta hai!", ephemeral=True)
+            return False
+        return True
+
+    @discord.ui.button(label="1. Staff Role Chuno", style=discord.ButtonStyle.primary)
+    async def step1(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not await self.check_admin(interaction): return
+        await interaction.response.send_message("Staff Role select karo:", view=RoleSelectView(self.author_id), ephemeral=True)
+
+    @discord.ui.button(label="2. Log Channel Chuno", style=discord.ButtonStyle.primary)
+    async def step2(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not await self.check_admin(interaction): return
+        await interaction.response.send_message("Log Channel select karo:", view=LogChannelView(self.author_id), ephemeral=True)
+
+    @discord.ui.button(label="3. Panel Bhejo", style=discord.ButtonStyle.success)
+    async def step3(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not await self.check_admin(interaction): return
+        await interaction.response.send_message("Panel kis channel me bhejna hai? Select karo:", view=PanelChannelView(self.author_id), ephemeral=True)
+
+class RoleSelectView(discord.ui.View):
+    def __init__(self, author_id):
+        super().__init__(timeout=300)
+        self.author_id = author_id
+    @discord.ui.select(cls=discord.ui.RoleSelect, placeholder="Staff Role chuno (Staff, Mod...)", min_values=1, max_values=3)
+    async def select_role(self, interaction: discord.Interaction, select: discord.ui.RoleSelect):
+        config = load_ticket_config()
+        gid = str(interaction.guild.id)
+        if gid not in config: config[gid] = {}
+        config[gid]["staff_roles"] = [str(r.id) for r in select.values]
+        save_ticket_config(config)
+        await interaction.response.send_message(f"✅ Staff Role save ho gaya: {', '.join([r.mention for r in select.values])}\nAb Step 2 karo.", ephemeral=True)
+
+class LogChannelView(discord.ui.View):
+    def __init__(self, author_id):
+        super().__init__(timeout=300)
+        self.author_id = author_id
+    @discord.ui.select(cls=discord.ui.ChannelSelect, placeholder="Log Channel chuno", channel_types=[discord.ChannelType.text])
+    async def select_ch(self, interaction: discord.Interaction, select: discord.ui.ChannelSelect):
+        config = load_ticket_config()
+        gid = str(interaction.guild.id)
+        if gid not in config: config[gid] = {}
+        config[gid]["log_channel"] = str(select.values[0].id)
+        save_ticket_config(config)
+        await interaction.response.send_message(f"✅ Log Channel save ho gaya: {select.values[0].mention}\nAb Step 3 karo.", ephemeral=True)
+
+class PanelChannelView(discord.ui.View):
+    def __init__(self, author_id):
+        super().__init__(timeout=300)
+        self.author_id = author_id
+    @discord.ui.select(cls=discord.ui.ChannelSelect, placeholder="Panel wala Channel chuno", channel_types=[discord.ChannelType.text])
+    async def select_panel(self, interaction: discord.Interaction, select: discord.ui.ChannelSelect):
+        ch = select.values[0]
+        # --- YAHAN TERA PURANA PANEL KA LOOK HAI, ISKO SAME RAKHA HAI ---
+        embed = discord.Embed(title="🎫 SUPPORT TICKET", description="Help chahiye? Niche wale button ko dabake Ticket kholo!\n\nStaff jald hi aayega.", color=discord.Color.blue())
+        embed.set_footer(text="Gangster Bot • Ticket System")
+        await ch.send(embed=embed, view=TicketOpenView())
+        await interaction.response.send_message(f"✅ Setup Complete! Panel {ch.mention} me bhej diya gaya hai.", ephemeral=True)
+
+# ---- /ticketsetup COMMAND ----
+@bot.tree.command(name="ticketsetup", description="Ticket system ka full setup karo")
+async def ticketsetup(interaction: discord.Interaction):
+    if not interaction.user.guild_permissions.administrator:
+        await interaction.response.send_message("❌ Sirf Admin kar sakta hai!", ephemeral=True)
+        return
+    embed = discord.Embed(title="🎫 TICKET SETUP - Step 1/3",      
+    await interaction.response.send_message(embed=embed, view=SetupView(interaction.user.id), ephemeral=True)
+
+# ---- !close COMMAND ----
+@bot.command(name="close")
+async def close_ticket(ctx):
+    if not ctx.channel.name.startswith("ticket-"):
+        return
+    config = load_ticket_config()
+    gid = str(ctx.guild.id)
+    log_id = config.get(gid, {}).get("log_channel")
+    if log_id:
+        log_ch = ctx.guild.get_channel(int(log_id))
+        if log_ch:
+            messages = []
+            async for m in ctx.channel.history(limit=100):
+                messages.append(f"{m.author.name}: {m.content}")
+            messages.reverse()
+            log_text = "\n".join(messages)[:1900] if messages else "Koi chat nahi hui"
+            await log_ch.send(f"📁 **Ticket Log - {ctx.channel.name}**\nKhola: {ctx.channel.name}\nBand kiya: {ctx.author.mention}\n\n```{log_text}```")
+    await ctx.send("🔒 Ticket 5 sec me band ho raha hai...")
+    await discord.utils.sleep(5)
+    await ctx.channel.delete()
+    
 bot.run(os.getenv("DISCORD_TOKEN"))
