@@ -546,23 +546,32 @@ async def boss(ctx, member: dc.Member = None):
     save_user(user_data)
     await ctx.send("Ho gaya Boss, Delhi wapas le li")
 
-def gangster_ai_reply(user_text):
+def gangster_ai_reply(user_text, is_boss=False):
     try:
         key = os.getenv('GEMINI_API_KEY')
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={key}"
-        data = {"contents": [{"parts": [{"text": f"Tu Delhi ka Gangster Don hai. Hinglish me 1-2 line me hi chhota, khatarnak, funny attitude wala jawab de. Lamba mat likh. User: {user_text}"}]}], "generationConfig": {"maxOutputTokens": 80, "temperature": 0.9}}
+        if is_boss:
+            style = "User hi is Server ka Owner aur tera Boss hai. Hamesha izzat se 'Boss' bolke, tameez se, pyaar se, respect se baat kar. Kabhi uski beizzati, roast, mazaak mat uda."
+        else:
+            style = "Tu Delhi ka khatarnak Gangster hai. Baki sabko attitude me roast kar, funny beizzati kar, gali mat de."
+        data = {"contents": [{"parts": [{"text": f"{style} Hinglish me 1-2 line me jawab de. User: {user_text}"}]}], "generationConfig": {"maxOutputTokens": 80, "temperature": 0.7}}
         r = requests.post(url, json=data, timeout=10)
         return r.json()["candidates"][0]["content"]["parts"][0]["text"]
     except Exception as e:
-        print(f"GEMINI ERROR: {e} - {r.text[:200]}", flush=True)
+        print(f"GEMINI ERROR: {e}", flush=True)
         return "Boss, thoda network slow hai, fir se bol na 👑"
+
 @bot.event
 async def on_message(message):
     if message.author.bot:
         return
     text = message.content.lower()
     if "gangster" in text or bot.user in message.mentions:
-        reply = gangster_ai_reply(message.content)
+        is_boss = False
+        if message.guild:
+            is_boss = (message.author.id == message.guild.owner_id)
+        reply = gangster_ai_reply(message.content, is_boss=is_boss)
         await message.channel.send(reply)
     await bot.process_commands(message)
+        
 bot.run(os.getenv("DISCORD_TOKEN"))
