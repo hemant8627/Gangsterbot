@@ -699,7 +699,7 @@ class PanelChannelView(discord.ui.View):
 
 @bot.tree.command(name="ticketsetup", description="Ticket system ka full setup karo")
 async def ticketsetup(interaction: discord.Interaction):
-    if not interaction.user.guild_permissions.administrator:
+        if not interaction.permissions.administrator:
         await interaction.response.send_message("❌ Sirf Admin kar sakta hai!", ephemeral=True)
         return
     setup_embed = discord.Embed(
