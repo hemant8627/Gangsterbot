@@ -627,7 +627,7 @@ class TicketOpenView(dc.ui.View):
             user: dc.PermissionOverwrite(read_messages=True, send_messages=True),
             guild.me: dc.PermissionOverwrite(read_messages=True, send_messages=True)
         }
-                t_config = load_ticket_config()
+        t_config = load_ticket_config()
         staff_ids = t_config.get(str(guild.id), {}).get("staff_roles", [])
         ping_text = ""
         for rid in staff_ids:
