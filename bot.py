@@ -627,6 +627,14 @@ class TicketOpenView(dc.ui.View):
             user: dc.PermissionOverwrite(read_messages=True, send_messages=True),
             guild.me: dc.PermissionOverwrite(read_messages=True, send_messages=True)
         }
+                t_config = load_ticket_config()
+        staff_ids = t_config.get(str(guild.id), {}).get("staff_roles", [])
+        ping_text = ""
+        for rid in staff_ids:
+            r = guild.get_role(int(rid))
+            if r:
+                overwrites[r] = dc.PermissionOverwrite(read_messages=True, send_messages=True)
+                ping_text += f"{r.mention} "
         channel = await guild.create_text_channel(f"{ticket_type}-{user.name}", category=category, overwrites=overwrites)
         if ticket_type == "help":
             title = "🆘 GENERAL HELP"
@@ -635,7 +643,7 @@ class TicketOpenView(dc.ui.View):
             title = "🎁 CLAIM REWARD"
             desc = f"{user.mention} Apna IGN aur kis cheez ka reward hai wo batao."
         setup_embed2 = dc.Embed(title=title, description=desc, color=dc.Color.green())
-        await channel.send(embed=setup_embed2, view=TicketButtons())
+        await channel.send(content=f"{ping_text}\n🎫 **Naya Ticket Aaya Hai!** {user.mention} ne ticket banaya hai, jaldi check karo! 👈", embed=embed2, view=TicketButtons())
         await interaction.response.send_message(f"Tera ticket ban gaya {channel.mention} ✅", ephemeral=True)
 
     @dc.ui.button(label="General Help", style=dc.ButtonStyle.primary, emoji="🆘", custom_id="ticket_help_new")
