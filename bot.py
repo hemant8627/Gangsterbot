@@ -215,8 +215,9 @@ class PanelView(dc.ui.View):
         else:
             title = "🎁 CLAIM REWARD"
             desc = f"{user.mention} Apna IGN aur kis cheez ka reward hai wo batao."
-        staff_role_ids = [1385038764045058113, 1385038764045058112, 1385038764045058111, 1385038764045058110, 1385038764045058109, 1385038764045058108]
-        ping_text = " ".join([f"<@&{rid}>" for rid in staff_role_ids])
+        cfg = load_ticket_config()
+        staff_ids = cfg.get(str(interaction.guild.id), {}).get("staff_roles", [])
+        ping_text = " ".join([f"<@&{rid}>" for rid in staff_ids])
         embed = dc.Embed(title=title, description=f"{desc}\n\n**Close ke liye:** Upar 🔒 dabao ya `ticket close gangster` likho.", color=dc.Color.green())
         await channel.send(content=f"{ping_text}\n{desc}\n\n**Close ke liye:**...", embed=embed, view=TicketButtons())
         await interaction.response.send_message(f"Tera ticket ban gaya {channel.mention} ✅", ephemeral=True)
