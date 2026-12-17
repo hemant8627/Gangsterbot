@@ -701,7 +701,7 @@ async def ticketsetup(interaction: discord.Interaction):
     if not interaction.user.guild_permissions.administrator:
         await interaction.response.send_message("❌ Sirf Admin kar sakta hai!", ephemeral=True)
         return
-            setup_embed = discord.Embed(
+    setup_embed = discord.Embed(
         title="TICKET SETUP",
         description="Step 1: Staff Role Chuno\nStep 2: Log Channel Chuno\nStep 3: Panel Bhejo",
         color=discord.Color.gold()
