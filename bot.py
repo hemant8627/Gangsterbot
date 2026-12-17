@@ -159,6 +159,15 @@ async def on_command_error(ctx, error):
     await ctx.send(f"Error aaya: {error}")
 
 # --- TICKET BUTTONS ---
+class TranscriptView(dc.ui.View):
+    def __init__(self, transcript_text):
+        super().__init__(timeout=None)
+        self.transcript_text = transcript_text
+
+    @dc.ui.button(label="Show Transcript", style=dc.ButtonStyle.primary, emoji="👁️", custom_id="show_transcript_btn")
+    async def show_btn(self, interaction: dc.Interaction, button: dc.ui.Button):
+        await interaction.response.send_message(f"```\n{self.transcript_text[:1900]}\n```", ephemeral=True)
+
 class TicketButtons(dc.ui.View):
     def __init__(self):
         super().__init__(timeout=None)
@@ -170,9 +179,16 @@ class TicketButtons(dc.ui.View):
     @dc.ui.button(label="Close", style=dc.ButtonStyle.danger, emoji="🔒", custom_id="ticket_close_btn")
     async def close(self, interaction: dc.Interaction, button: dc.ui.Button):
         await interaction.response.send_message("Ticket 5 second me close ho raha hai... 🔒")
+        messages = []
+        async for msg in interaction.channel.history(limit=100, oldest_first=True):
+            messages.append(f"{msg.author.display_name}: {msg.content}")
+        transcript = "\n".join(messages) if messages else "Koi message nahi tha"
+        log_ch = dc.utils.get(interaction.guild.channels, name="ticket-logs")
+        if log_ch:
+            log_embed = discord.Embed(title="🎫 Ticket Closed", description=f"**Ticket:** {interaction.channel.name}\n**Closed By:** {interaction.user.mention}\n**Messages:** {len(messages)}", color=discord.Color.red())
+            await log_ch.send(embed=log_embed, view=TranscriptView(transcript))
         await asyncio.sleep(2)
         await interaction.channel.delete()
-
 class PanelView(dc.ui.View):
     def __init__(self):
         super().__init__(timeout=None)
