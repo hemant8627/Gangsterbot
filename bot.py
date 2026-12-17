@@ -53,7 +53,7 @@ threading.Thread(target=run_flask).start()
 intents = dc.Intents.default()
 intents.message_content = True
 intents.members = True
-bot = commands.Bot(command_prefix='!', intents=intents)
+bot = commands.Bot(command_prefix="!", intents=intents, help_command=None)
 GROQ_KEY = os.getenv("GROQ_API_KEY")
 
 # --- DB FUNCTIONS ---
@@ -229,11 +229,69 @@ class PanelView(dc.ui.View):
     @dc.ui.button(label="Claim Reward", style=dc.ButtonStyle.success, emoji="🎁", custom_id="panel_reward_btn")
     async def reward_btn(self, interaction: dc.Interaction, button: dc.ui.Button):
         await self.make_ticket(interaction, "reward")
+# ===== PRO HELP SYSTEM =====
+HELP_DATA = {
+    "setup": {
+        "title": "⚙️ Discord Setup",
+        "desc": "Server setup karne ke liye sirf 1 cmd hai!",
+        "cmds": "`/ticketsetup` - Ticket Panel + Staff Role setup karne ke liye"
+    },
+    "coins": {
+        "title": "💰 Coin System",
+        "desc": "Coins kamane aur dekhne wali cmd!",
+        "cmds": "`!balance` - Apne coins dekhne ke liye\n`!daily` - Daily reward lene ke liye\n`!work` - Kaam karke coins kamane ke liye\n`!crime` - Crime karke coins churane ke liye"
+    },
+    "games": {
+        "title": "🎲 Fun / Games",
+        "desc": "Masti aur games wali cmd!",
+        "cmds": "`!coinflip` - Coinflip khelne ke liye\n`!dice` - Dice khelne ke liye\n`!shop` - Shop dekhne ke liye\n`!gangwar` - Gangwar khelne ke liye"
+    },
+    "mod": {
+        "title": "🛡️ Moderation",
+        "desc": "Server ko saaf rakhne wali cmd!",
+        "cmds": "`/ban @user` - Kisi ko server se ban karne ke liye\n`/timeout @user 10m` - Kisi ko timeout karne ke liye\n`/close` - Ticket band karne ke liye"
+    },
+    "owner": {
+        "title": "👑 Server Owner Only",
+        "desc": "Sirf Owner ki baat manne wali cmd!",
+        "cmds": "`!boss` - Delhi territory wapas lene ke liye"
+    }
+}
 
+class HelpSelect(dc.ui.Select):
+    def __init__(self):
+        options = [
+            dc.SelectOption(label="Discord Setup", value="setup", emoji="⚙️", description="Ticketsetup wali cmd"),
+            dc.SelectOption(label="Coin System", value="coins", emoji="💰", description="Balance, Daily, Work wali cmd"),
+            dc.SelectOption(label="Fun / Games", value="games", emoji="🎲", description="Coinflip, Dice, Shop wali cmd"),
+            dc.SelectOption(label="Moderation", value="mod", emoji="🛡️", description="Ban, Timeout, Close wali cmd"),
+            dc.SelectOption(label="Server Owner", value="owner", emoji="👑", description="Sirf Owner wali cmd"),
+        ]
+        super().__init__(placeholder="👇 Category Select Karo...", options=options, custom_id="help_select")
+    async def callback(self, interaction):
+        data = HELP_DATA[self.values[0]]
+        em = dc.Embed(title=data["title"], description=data["desc"], color=dc.Color.gold())
+        em.add_field(name="📜 Commands", value=data["cmds"], inline=False)
+        await interaction.response.edit_message(embed=em, view=self.view)
+
+class HelpView(dc.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+        self.add_item(HelpSelect())
+
+@bot.command(name="help")
+async def help_cmd(ctx):
+    em = dc.Embed(title="📋 GANGSTER BOT - HELP MENU", description="Neeche se Category select karo! 👇", color=dc.Color.blue())
+    em.add_field(name="1️⃣ Discord Setup", value="/ticketsetup - Ticket System setup", inline=False)
+    em.add_field(name="2️⃣ Coin System", value="Balance, Daily, Work, Crime...", inline=False)
+    em.add_field(name="3️⃣ Fun / Games", value="Coinflip, Dice, Shop, Gangwar...", inline=False)
+    em.add_field(name="4️⃣ Moderation", value="Ban, Timeout, Close...", inline=False)
+    em.add_field(name="5️⃣ Server Owner", value="!boss - Sirf Owner ke liye", inline=False)
+    await ctx.send(embed=em, view=HelpView())
 @bot.event
 async def on_ready():
     print(f'Bot {bot.user} is Online!')
-    bot.add_view(PanelView())
+    bot.add_view(HelpView())
     bot.add_view(TicketButtons())
     bot.add_view(TicketOpenView())
     await bot.change_presence(activity=dc.Game(name="!helpme | Gangster Life"))
