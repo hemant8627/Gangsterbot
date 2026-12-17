@@ -653,20 +653,20 @@ async def boss(ctx, member: dc.Member = None):
     await ctx.send("Ho gaya Boss, Delhi wapas le li")
 
 def gangster_ai_reply(user_text, is_boss=False):
+    
     try:
         key = os.getenv('GEMINI_API_KEY')
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={key}"
-if is_boss:
-            
-    style = "User tera dost hai, normal friendly tarike se baat kar."
-else:
-    style = "Tu ek friendly dost hai. Normal, simple aur friendly tarike se baat kar. Attitude ya gangster style bilkul mat dikha. Dost jaisa chhota jawab de."
-r = requests.post(url, json=data, timeout=10)
-return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={key}"
+        if is_boss:
+            style = "User tera dost hai, normal friendly tarike se baat kar."
+        else:
+            style = "Tu ek friendly dost hai. Normal, simple aur friendly tarike se baat kar. Attitude ya gangster style bilkul mat dikha."
+        data = {"contents": [{"parts": [{"text": style + " User: " + user_text}]}]}
+        r = requests.post(url, json=data, timeout=10)
+        return r.json()["candidates"][0]["content"]["parts"][0]["text"]
     except Exception as e:
         print(f"GEMINI ERROR: {e}", flush=True)
-        return "Boss, thoda network slow hai, fir se bol na 👑"
-
+        return "Bhai, thoda network slow hai, fir se bol na 🙏"
 @bot.event
 async def on_message(message):
     if message.author.bot:
