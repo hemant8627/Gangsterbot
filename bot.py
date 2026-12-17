@@ -657,10 +657,10 @@ def gangster_ai_reply(user_text, is_boss=False):
         key = os.getenv('GEMINI_API_KEY')
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={key}"
         if is_boss:
-            style = "User hi is Server ka Owner aur tera Boss hai. Hamesha izzat se 'Boss' bolke, tameez se, pyaar se, respect se baat kar. Kabhi uski beizzati, roast, mazaak mat uda."
-        else:
-            style = "Tu Delhi ka khatarnak Gangster hai. Baki sabko attitude me roast kar, funny beizzati kar, gali mat de."
-        data = {"contents": [{"parts": [{"text": f"{style} Hinglish me 1-2 line me jawab de. User: {user_text}"}]}], "generationConfig": {"maxOutputTokens": 80, "temperature": 0.7}}
+            if is_boss:
+    style = "User tera dost hai, normal friendly tarike se baat kar."
+else:
+    style = "Tu ek friendly dost hai. Normal, simple aur friendly tarike se baat kar. Attitude ya gangster style bilkul mat dikha. Dost jaisa chhota jawab de."
         r = requests.post(url, json=data, timeout=10)
         return r.json()["candidates"][0]["content"]["parts"][0]["text"]
     except Exception as e:
