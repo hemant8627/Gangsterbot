@@ -663,7 +663,9 @@ def gangster_ai_reply(user_text, is_boss=False):
             style = "Tu ek friendly dost hai. Normal, simple aur friendly tarike se baat kar. Attitude ya gangster style bilkul mat dikha."
         data = {"contents": [{"parts": [{"text": style + " User: " + user_text}]}]}
         r = requests.post(url, json=data, timeout=10)
+        print(f"GEMINI RAW: {r.text[:500]}", flush=True)        
         return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+    
     except Exception as e:
         print(f"GEMINI ERROR: {e}", flush=True)
         return "Bhai, thoda network slow hai, fir se bol na 🙏"
