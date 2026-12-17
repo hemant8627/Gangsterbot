@@ -230,7 +230,7 @@ class PanelView(dc.ui.View):
 @bot.event
 async def on_ready():
     print(f'Bot {bot.user} is Online!')
-        bot.add_view(PanelView())
+    bot.add_view(PanelView())
     bot.add_view(TicketButtons())
     bot.add_view(TicketOpenView())
     await bot.change_presence(activity=dc.Game(name="!helpme | Gangster Life"))
