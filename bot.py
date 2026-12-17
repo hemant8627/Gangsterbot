@@ -8,6 +8,7 @@ import time
 
 import discord as dc
 from discord.ext import commands
+from discord import app_commands
 from flask import Flask, request, jsonify
 
 import requests
@@ -300,7 +301,7 @@ async def ban_cmd(interaction: dc.Interaction, user: dc.Member, reason: str = "N
 @app_commands.describe(user="Kisko timeout karna hai?", time="Kitne minute ke liye? Ex: 10")
 @app_commands.checks.has_permissions(moderate_members=True)
 async def timeout_cmd(interaction: dc.Interaction, user: dc.Member, time: int = 10):
-    await user.timeout(datetime.timedelta(minutes=time))
+    await user.timeout(dt.timedelta(minutes=time))
     await interaction.response.send_message(f"⏰ {user.mention} ko {time} minute ke liye timeout kar diya!")
 
 @bot.tree.command(name="close", description="Ticket band karne ke liye")
