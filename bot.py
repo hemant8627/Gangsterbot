@@ -288,6 +288,26 @@ async def help_cmd(ctx):
     em.add_field(name="4️⃣ Moderation", value="Ban, Timeout, Close...", inline=False)
     em.add_field(name="5️⃣ Server Owner", value="!boss - Sirf Owner ke liye", inline=False)
     await ctx.send(embed=em, view=HelpView())
+# ===== REAL MOD COMMANDS =====
+@bot.tree.command(name="ban", description="Kisi ko server se ban karne ke liye")
+@app_commands.describe(user="Kisko ban karna hai?", reason="Kyu ban kar rahe ho?")
+@app_commands.checks.has_permissions(ban_members=True)
+async def ban_cmd(interaction: dc.Interaction, user: dc.Member, reason: str = "No reason"):
+    await user.ban(reason=reason)
+    await interaction.response.send_message(f"🔨 {user.mention} ko ban kar diya! Reason: {reason}")
+
+@bot.tree.command(name="timeout", description="Kisi ko timeout karne ke liye")
+@app_commands.describe(user="Kisko timeout karna hai?", time="Kitne minute ke liye? Ex: 10")
+@app_commands.checks.has_permissions(moderate_members=True)
+async def timeout_cmd(interaction: dc.Interaction, user: dc.Member, time: int = 10):
+    await user.timeout(datetime.timedelta(minutes=time))
+    await interaction.response.send_message(f"⏰ {user.mention} ko {time} minute ke liye timeout kar diya!")
+
+@bot.tree.command(name="close", description="Ticket band karne ke liye")
+async def close_cmd(interaction: dc.Interaction):
+    await interaction.response.send_message("🔒 Ticket band ho raha hai...")
+    await asyncio.sleep(2)
+    await interaction.channel.delete()
 @bot.event
 async def on_ready():
     print(f'Bot {bot.user} is Online!')
