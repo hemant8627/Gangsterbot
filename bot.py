@@ -596,38 +596,39 @@ def save_ticket_config(data):
         json.dump(data, f, indent=4)
 
 # ---- PANEL WALA BUTTON (Yehi purana wala panel hai) ----
-class TicketOpenView(discord.ui.View):
+class TicketOpenView(dc.ui.View):
     def __init__(self):
         super().__init__(timeout=None)
 
-    @discord.ui.button(label="🎫 Ticket Kholo", style=discord.ButtonStyle.primary, custom_id="open_ticket_btn")
-    async def open_ticket(self, interaction: discord.Interaction, button: discord.ui.Button):
-        config = load_ticket_config()
-        guild_id = str(interaction.guild.id)
-        if guild_id not in config:
-            await interaction.response.send_message("❌ Ticket setup abhi nahi hua hai! Admin se /ticketsetup karwayein.", ephemeral=True)
-            return
-
-        staff_roles = config[guild_id].get("staff_roles", [])
-        # Pehle se ticket hai to wahi de de
-        for ch in interaction.guild.text_channels:
-            if ch.name == f"ticket-{interaction.user.name.lower()}":
-                await interaction.response.send_message(f"⚠️ Tera ticket pehle se khula hai: {ch.mention}", ephemeral=True)
-                return
-
+    async def make_ticket(self, interaction, ticket_type):
+        guild = interaction.guild
+        user = interaction.user
+        category = dc.utils.get(guild.categories, name="TICKETS")
+        if not category:
+            category = await guild.create_category("TICKETS")
         overwrites = {
-            interaction.guild.default_role: discord.PermissionOverwrite(view_channel=False),
-            interaction.user: discord.PermissionOverwrite(view_channel=True, send_messages=True, read_message_history=True),
-            interaction.guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True, manage_channels=True)
+            guild.default_role: dc.PermissionOverwrite(read_messages=False),
+            user: dc.PermissionOverwrite(read_messages=True, send_messages=True),
+            guild.me: dc.PermissionOverwrite(read_messages=True, send_messages=True)
         }
-        for rid in staff_roles:
-            role = interaction.guild.get_role(int(rid))
-            if role:
-                overwrites[role] = discord.PermissionOverwrite(view_channel=True, send_messages=True, read_message_history=True)
+        channel = await guild.create_text_channel(f"{ticket_type}-{user.name}", category=category, overwrites=overwrites)
+        if ticket_type == "help":
+            title = "🆘 GENERAL HELP"
+            desc = f"{user.mention} Apni problem batao, Staff aata hi hoga."
+        else:
+            title = "🎁 CLAIM REWARD"
+            desc = f"{user.mention} Apna IGN aur kis cheez ka reward hai wo batao."
+        setup_embed2 = dc.Embed(title=title, description=desc, color=dc.Color.green())
+        await channel.send(embed=setup_embed2, view=TicketButtons())
+        await interaction.response.send_message(f"Tera ticket ban gaya {channel.mention} ✅", ephemeral=True)
 
-        channel = await interaction.guild.create_text_channel(f"ticket-{interaction.user.name}", overwrites=overwrites)
-        await interaction.response.send_message(f"✅ Tera ticket ban gaya: {channel.mention}", ephemeral=True)
-        await channel.send(f"Hello {interaction.user.mention}, apni problem batao, Staff abhi aayega!\nBand karne ke liye `!close` likho.")
+    @dc.ui.button(label="General Help", style=dc.ButtonStyle.primary, emoji="🆘", custom_id="ticket_help_new")
+    async def help_btn(self, interaction: dc.Interaction, button: dc.ui.Button):
+        await self.make_ticket(interaction, "help")
+
+    @dc.ui.button(label="Claim Reward", style=dc.ButtonStyle.success, emoji="🎁", custom_id="ticket_reward_new")
+    async def reward_btn(self, interaction: dc.Interaction, button: dc.ui.Button):
+        await self.make_ticket(interaction, "reward")
 
 # ---- SETUP KE BUTTONS ----
 class SetupView(discord.ui.View):
