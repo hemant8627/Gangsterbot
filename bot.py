@@ -163,11 +163,11 @@ class TicketButtons(dc.ui.View):
     def __init__(self):
         super().__init__(timeout=None)
 
-    @dc.ui.button(label="Claim", style=dc.ButtonStyle.primary, emoji="🙋")
+    @dc.ui.button(label="Claim", style=dc.ButtonStyle.primary, emoji="🙋", custom_id="ticket_claim_btn")
     async def claim(self, interaction: dc.Interaction, button: dc.ui.Button):
         await interaction.response.send_message(f"{interaction.user.mention} ne ticket claim kar liya ✅", ephemeral=False)
 
-    @dc.ui.button(label="Close", style=dc.ButtonStyle.danger, emoji="🔒")
+    @dc.ui.button(label="Close", style=dc.ButtonStyle.danger, emoji="🔒", custom_id="ticket_close_btn")
     async def close(self, interaction: dc.Interaction, button: dc.ui.Button):
         await interaction.response.send_message("Ticket 5 second me close ho raha hai... 🔒")
         await asyncio.sleep(2)
