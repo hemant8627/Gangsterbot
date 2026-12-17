@@ -646,7 +646,7 @@ class TicketOpenView(dc.ui.View):
             title = "🎁 CLAIM REWARD"
             desc = f"{user.mention} Apna IGN aur kis cheez ka reward hai wo batao."
         setup_embed2 = dc.Embed(title=title, description=desc, color=dc.Color.green())
-        await channel.send(content=f"{ping_text}\n🎫 **Naya Ticket Aaya Hai!** {user.mention} ne ticket banaya hai, jaldi check karo! 👈", embed=embed2, view=TicketButtons())
+        await channel.send(content=f"{ping_text}\n🎫 **Naya Ticket Aaya Hai!** {user.mention} ne ticket banaya hai, jaldi check karo! 👈", embed=setup_embed2, view=TicketButtons())
         await interaction.response.send_message(f"Tera ticket ban gaya {channel.mention} ✅", ephemeral=True)
 
     @dc.ui.button(label="General Help", style=dc.ButtonStyle.primary, emoji="🆘", custom_id="ticket_help_new")
