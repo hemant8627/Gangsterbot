@@ -696,6 +696,7 @@ class PanelChannelView(discord.ui.View):
         await interaction.response.send_message(f"✅ Setup Complete! Panel {ch.mention} me bhej diya gaya hai.", ephemeral=True)
 
 # ---- /ticketsetup COMMAND ----
+
 @bot.tree.command(name="ticketsetup", description="Ticket system ka full setup karo")
 async def ticketsetup(interaction: discord.Interaction):
     if not interaction.user.guild_permissions.administrator:
@@ -706,7 +707,7 @@ async def ticketsetup(interaction: discord.Interaction):
         description="Step 1: Staff Role Chuno\nStep 2: Log Channel Chuno\nStep 3: Panel Bhejo",
         color=discord.Color.gold()
     )
-        await interaction.response.send_message(embed=setup_embed, view=SetupView
+    await interaction.response.send_message(embed=setup_embed, view=SetupView(interaction.user.id), ephemeral=True)
 # ---- !close COMMAND ----
 @bot.command(name="close")
 async def close_ticket(ctx):
