@@ -219,17 +219,20 @@ class PanelView(dc.ui.View):
         await channel.send(embed=embed, view=TicketButtons())
         await interaction.response.send_message(f"Tera ticket ban gaya {channel.mention} ✅", ephemeral=True)
 
-    @dc.ui.button(label="General Help", style=dc.ButtonStyle.primary, emoji="🆘")
+    @dc.ui.button(label="General Help", style=dc.ButtonStyle.primary, emoji="🆘", custom_id="panel_help_btn")
     async def help_btn(self, interaction: dc.Interaction, button: dc.ui.Button):
         await self.make_ticket(interaction, "help")
 
-    @dc.ui.button(label="Claim Reward", style=dc.ButtonStyle.success, emoji="🎁")
+    @dc.ui.button(label="Claim Reward", style=dc.ButtonStyle.success, emoji="🎁", custom_id="panel_reward_btn")
     async def reward_btn(self, interaction: dc.Interaction, button: dc.ui.Button):
         await self.make_ticket(interaction, "reward")
 
 @bot.event
 async def on_ready():
     print(f'Bot {bot.user} is Online!')
+        bot.add_view(PanelView())
+    bot.add_view(TicketButtons())
+    bot.add_view(TicketOpenView())
     await bot.change_presence(activity=dc.Game(name="!helpme | Gangster Life"))
     try:
         synced = await bot.tree.sync()
