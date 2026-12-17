@@ -656,7 +656,7 @@ def gangster_ai_reply(user_text, is_boss=False):
     
     try:
         key = os.getenv('GEMINI_API_KEY')
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={key}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash:generateContent?key={key}"
         if is_boss:
             style = "User tera dost hai, normal friendly tarike se baat kar."
         else:
