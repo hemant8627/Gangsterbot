@@ -689,7 +689,7 @@ class PanelChannelView(discord.ui.View):
     @discord.ui.select(cls=discord.ui.ChannelSelect, placeholder="Panel wala Channel chuno", channel_types=[discord.ChannelType.text])
     async def select_panel(self, interaction: discord.Interaction, select: discord.ui.ChannelSelect):
         selected = select.values[0]
-            ch = interaction.guild.get_channel(selected.id)
+        ch = interaction.guild.get_channel(selected.id)
         # --- YAHAN TERA PURANA PANEL KA LOOK HAI, ISKO SAME RAKHA HAI ---
         embed = discord.Embed(title="🎫 SUPPORT TICKET", description="Help chahiye? Niche wale button ko dabake Ticket kholo!\n\nStaff jald hi aayega.", color=discord.Color.blue())
         embed.set_footer(text="Gangster Bot • Ticket System")
