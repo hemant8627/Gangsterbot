@@ -855,9 +855,9 @@ def is_boss(interaction):
     return interaction.user.id == interaction.guild.owner_id or interaction.user.guild_permissions.administrator
 
 @bot.tree.command(name="addstaff", description="Kisi ko staff banana")
-@app.describe(user="Kisko staff banana hai", rank="Uska rank kya hoga")
-@app.choices(rank=[app.Choice(name=r, value=r) for r in STAFF_RANKS])
-async def addstaff_cmd(interaction: dc.Interaction, user: dc.Member, rank: app.Choice[str]):
+@dc.app_commands.describe(user="Kisko staff banana hai", rank="Uska rank kya hoga")
+@dc.app_commands.choices(rank=[dc.app_commands.Choice(name=r, value=r) for r in STAFF_RANKS])
+async def addstaff_cmd(interaction: dc.Interaction, user: dc.Member, rank: dc.app_commands.Choice[str]):
     if not is_boss(interaction):
         return await interaction.response.send_message("❌ Ye sirf Owner/Admin kar sakta hai.", ephemeral=True)
     if get_staff(user.id):
@@ -906,7 +906,7 @@ async def mypoints_cmd(interaction: dc.Interaction):
     await interaction.response.send_message(embed=em, ephemeral=True)
 
 @bot.tree.command(name="givepoints", description="Staff ko points dena")
-@app.describe(user="Kisko dene hain", points="Kitne points", reason="Kis kaam ke liye")
+@dc.app_commands.describe(user="Kisko dene hain", points="Kitne points", reason="Kis kaam ke liye")
 async def givepoints_cmd(interaction: dc.Interaction, user: dc.Member, points: int, reason: str = "Achha kaam"):
     me = get_staff(interaction.user.id)
     if not is_boss(interaction) and not (me and me["rank"] in ["Staff Head", "Admin"]):
