@@ -925,18 +925,82 @@ async def mypoints_cmd(interaction: dc.Interaction):
     embed.set_thumbnail(url=interaction.user.display_avatar.url)
     await interaction.response.send_message(embed=embed, ephemeral=True)
 
+def make_topstaff_image(rows, server_name):
+    from PIL import ImageFilter
+    W = 1000
+    H = 190 + max(len(rows), 1) * 124 + 30
+    img = Image.new("RGB", (W, H), (10, 8, 20))
+    glow = Image.new("RGB", (W, H), (0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse([-200, -250, 500, 250], fill=(60, 30, 110))
+    gd.ellipse([600, H-350, W+200, H+100], fill=(90, 60, 10))
+    img = Image.blend(img, glow.filter(ImageFilter.GaussianBlur(90)), 0.85)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, W-1, H-1], outline=(255, 215, 0), width=4)
+    d.text((45, 34), "TOP STAFF", font=panel_font2(46, True), fill=(255, 215, 0))
+    d.text((45, 98), f"{clean_text(server_name)[:28]}  |  {len(rows)} Staff  |  Leaderboard", font=panel_font2(24), fill=(200, 200, 220))
+    d.line([(45, 150), (W-45, 150)], fill=(255, 215, 0), width=2)
+    y = 172
+    maxpts = max([r["points"] for r in rows], default=1) or 1
+    medals = [(255, 215, 0), (220, 220, 230), (255, 150, 70)]
+    if not rows:
+        d.text((45, y + 20), "No staff added yet. Use /addstaff", font=panel_font2(28), fill=(255, 255, 255))
+    for i, r in enumerate(rows):
+        border = medals[i] if i < 3 else (80, 70, 110)
+        if i == 0:
+            for k in range(6, 0, -1):
+                d.rounded_rectangle([35-k, y-k, W-35+k, y+108+k], radius=22, outline=(120, 90, 10), width=2)
+        d.rounded_rectangle([35, y, W-35, y+108], radius=20, fill=(24, 20, 40), outline=border, width=3 if i < 3 else 2)
+        try:
+            data = http_req.get(r["avatar"], timeout=5).content
+            av = Image.open(io.BytesIO(data)).convert("RGB").resize((72, 72))
+        except:
+            av = Image.new("RGB", (72, 72), (80, 80, 80))
+        mask = Image.new("L", (72, 72), 0)
+        ImageDraw.Draw(mask).ellipse([0, 0, 72, 72], fill=255)
+        img.paste(av, (58, y + 18), mask)
+        d.ellipse([58, y + 18, 130, y + 90], outline=border, width=4)
+        if i < 3:
+            d.ellipse([116, y + 68, 150, y + 102], fill=medals[i], outline=(15, 15, 25), width=3)
+            tw = d.textlength(str(i+1), font=panel_font2(22, True))
+            d.text((133 - tw/2, y + 73), str(i+1), font=panel_font2(22, True), fill=(15, 15, 25))
+        d.text((152, y + 16), clean_text(r["name"])[:22], font=panel_font2(32, True), fill=(255, 255, 255))
+        rank = r["rank"].upper()
+        rw = d.textlength(rank, font=panel_font2(19, True)) + 28
+        d.rounded_rectangle([152, y + 60, 152 + rw, y + 92], radius=16, fill=(58, 45, 10), outline=(255, 215, 0), width=2)
+        d.text((166, y + 65), rank, font=panel_font2(19, True), fill=(255, 215, 0))
+        txt = f"{r['points']} PTS"
+        tw = d.textlength(txt, font=panel_font2(32, True))
+        d.text((W - 50 - tw, y + 12), txt, font=panel_font2(32, True), fill=(255, 215, 0))
+        bx1, bx2, by = W - 330, W - 50, y + 56
+        d.rounded_rectangle([bx1, by, bx2, by + 14], radius=7, fill=(45, 42, 65))
+        fillw = int((bx2 - bx1) * r["points"] / maxpts)
+        if fillw > 14:
+            d.rounded_rectangle([bx1, by, bx1 + fillw, by + 14], radius=7, fill=(255, 180, 0))
+        txt2 = f"{r['streak']} DAY STREAK"
+        tw = d.textlength(txt2, font=panel_font2(18, True))
+        d.text((W - 50 - tw, y + 78), txt2, font=panel_font2(18, True), fill=(255, 140, 0))
+        y += 124
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    buf.seek(0)
+    return buf
+
 @bot.tree.command(name="topstaff", description="Points me sabse aage wale staff")
 async def topstaff_cmd(interaction: dc.Interaction):
-    rows = list(staff_col.find({"guild_id": str(interaction.guild.id)}).sort("points", -1).limit(10))
-    if not rows:
-        return await interaction.response.send_message("Abhi koi staff nahi hai.")
-    medals = ["🥇", "🥈", "🥉"]
-    lines = []
-    for i, s in enumerate(rows):
-        medal = medals[i] if i < 3 else f"**{i+1}.**"
-        lines.append(f"{medal} <@{s['user_id']}> — ⭐ {s['points']} points")
-    embed = dc.Embed(title="🏆 Top Staff", description="\n".join(lines), color=0xD4AF37)
-    await interaction.response.send_message(embed=embed)
+    await interaction.response.defer()
+    rows = []
+    for s in staff_col.find({"guild_id": str(interaction.guild.id)}).sort("points", -1).limit(10):
+        member = interaction.guild.get_member(int(s["user_id"]))
+        rows.append({
+            "name": member.display_name if member else s["name"],
+            "rank": s["rank"],
+            "points": s["points"],
+            "streak": s.get("streak", 0),
+            "avatar": str(member.display_avatar.url) if member else "",
+        })
+    buf = await asyncio.to_thread(make_topstaff_image, rows, interaction.guild.name)
+    await interaction.followup.send(file=dc.File(buf, filename="topstaff.png"))
 
 @bot.listen("on_message")
 async def staff_message_points(message):
