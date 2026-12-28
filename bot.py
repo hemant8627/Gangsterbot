@@ -952,43 +952,71 @@ def panel_font(size):
     except:
         return ImageFont.load_default()
 
+def clean_text(t):
+    import unicodedata
+    t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
+    t = "".join(c for c in t if c.isalnum() or c in " ._-")
+    return t.strip() or "Staff"
+
+def panel_font2(size, bold=False):
+    paths = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    ]
+    for p in paths:
+        try:
+            return ImageFont.truetype(p, size)
+        except:
+            pass
+    return panel_font(size)
+
 def make_panel_image(rows, date_text, server_name):
-    W = 900
-    H = 150 + max(len(rows), 1) * 78 + 30
-    img = Image.new("RGB", (W, H), (18, 18, 18))
+    W = 1000
+    row_h = 106
+    H = 175 + max(len(rows), 1) * row_h + 25
+    img = Image.new("RGB", (W, H), (14, 14, 18))
     d = ImageDraw.Draw(img)
+    for yy in range(H):
+        shade = int(14 + (yy / H) * 16)
+        d.line([(0, yy), (W, yy)], fill=(shade, shade, shade + 6))
     d.rectangle([0, 0, W-1, H-1], outline=(212, 175, 55), width=4)
-    d.text((40, 30), "STAFF ATTENDANCE", font=panel_font(36), fill=(212, 175, 55))
-    d.text((40, 82), f"{server_name[:30]}  |  {date_text}", font=panel_font(24), fill=(180, 180, 180))
-    y = 150
+    d.text((45, 32), "STAFF ATTENDANCE", font=panel_font2(42, True), fill=(255, 215, 0))
+    d.text((45, 92), f"{clean_text(server_name)[:32]}  |  {date_text}", font=panel_font2(25), fill=(190, 190, 190))
+    d.line([(45, 140), (W-45, 140)], fill=(212, 175, 55), width=2)
+    y = 160
     if not rows:
-        d.text((40, y), "No staff added yet. Use /addstaff", font=panel_font(26), fill=(255, 255, 255))
+        d.text((45, y + 20), "No staff added yet. Use /addstaff", font=panel_font2(28), fill=(255, 255, 255))
     for r in rows:
+        d.rounded_rectangle([35, y, W-35, y+92], radius=18, fill=(30, 30, 38), outline=(70, 60, 30), width=2)
         try:
             data = http_req.get(r["avatar"], timeout=5).content
-            av = Image.open(io.BytesIO(data)).convert("RGB").resize((56, 56))
+            av = Image.open(io.BytesIO(data)).convert("RGB").resize((68, 68))
         except:
-            av = Image.new("RGB", (56, 56), (80, 80, 80))
-        mask = Image.new("L", (56, 56), 0)
-        ImageDraw.Draw(mask).ellipse([0, 0, 56, 56], fill=255)
-        img.paste(av, (40, y), mask)
-        d.text((115, y + 2), r["name"][:24], font=panel_font(28), fill=(255, 255, 255))
-                for dx, dy in [(-2,0),(2,0),(0,-2),(0,2),(-1,-1),(1,1),(-1,1),(1,-1)]:
-            d.text((115 + dx, y + 36 + dy), r["rank"], font=panel_font(20), fill=(140, 105, 15))
-        d.text((115, y + 36), r["rank"], font=panel_font(20), fill=(255, 215, 0))
+            av = Image.new("RGB", (68, 68), (80, 80, 80))
+        mask = Image.new("L", (68, 68), 0)
+        ImageDraw.Draw(mask).ellipse([0, 0, 68, 68], fill=255)
+        img.paste(av, (55, y + 12), mask)
+        d.ellipse([53, y + 10, 125, y + 82], outline=(255, 215, 0), width=3)
+        d.text((145, y + 12), clean_text(r["name"])[:24], font=panel_font2(30, True), fill=(255, 255, 255))
+        rank = r["rank"].upper()
+        rw = d.textlength(rank, font=panel_font2(19, True)) + 26
+        d.rounded_rectangle([145, y + 52, 145 + rw, y + 82], radius=15, fill=(58, 45, 10), outline=(255, 215, 0), width=2)
+        d.text((158, y + 56), rank, font=panel_font2(19, True), fill=(255, 215, 0))
         if r["status"] == "present":
             txt, col = f"PRESENT  {r['time']}", (46, 204, 113)
         elif r["status"] == "leave":
             txt, col = "ON LEAVE", (241, 196, 15)
         else:
             txt, col = "ABSENT", (231, 76, 60)
-        tw = d.textlength(txt, font=panel_font(26))
-        d.text((W - 40 - tw, y + 14), txt, font=panel_font(26), fill=col)
-        y += 78
+        tw = d.textlength(txt, font=panel_font2(27, True))
+        d.ellipse([W - 75 - tw, y + 36, W - 55 - tw, y + 56], fill=col)
+        d.text((W - 45 - tw, y + 30), txt, font=panel_font2(27, True), fill=col)
+        y += row_h
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     buf.seek(0)
     return buf
+
 
 async def update_panel(guild):
     cfg = settings_col.find_one({"_id": f"panel_{guild.id}"})
