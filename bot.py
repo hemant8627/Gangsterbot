@@ -973,7 +973,9 @@ def make_panel_image(rows, date_text, server_name):
         ImageDraw.Draw(mask).ellipse([0, 0, 56, 56], fill=255)
         img.paste(av, (40, y), mask)
         d.text((115, y + 2), r["name"][:24], font=panel_font(28), fill=(255, 255, 255))
-        d.text((115, y + 36), r["rank"], font=panel_font(20), fill=(160, 160, 160))
+                for dx, dy in [(-2,0),(2,0),(0,-2),(0,2),(-1,-1),(1,1),(-1,1),(1,-1)]:
+            d.text((115 + dx, y + 36 + dy), r["rank"], font=panel_font(20), fill=(140, 105, 15))
+        d.text((115, y + 36), r["rank"], font=panel_font(20), fill=(255, 215, 0))
         if r["status"] == "present":
             txt, col = f"PRESENT  {r['time']}", (46, 204, 113)
         elif r["status"] == "leave":
