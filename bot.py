@@ -835,5 +835,125 @@ async def close_ticket(ctx):
     await ctx.send("🔒 Ticket 5 sec me band ho raha hai...")
     await discord.utils.sleep(5)
     await ctx.channel.delete()
-    
+# ============ STAFF SYSTEM PART 1 ============
+staff_col = db["staff"]
+attendance_col = db["attendance"]
+staff_msg_cooldown = {}
+
+STAFF_RANKS = ["Trial Staff", "Staff", "Senior Staff", "Staff Head", "Admin"]
+
+def staff_level(points):
+    lvl = 1
+    while points >= 100 * lvl * lvl:
+        lvl += 1
+    return lvl
+
+def get_staff(user_id):
+    return staff_col.find_one({"_id": str(user_id)})
+
+def is_boss(interaction):
+    return interaction.user.id == interaction.guild.owner_id or interaction.user.guild_permissions.administrator
+
+@bot.tree.command(name="addstaff", description="Kisi ko staff banana")
+@app.describe(user="Kisko staff banana hai", rank="Uska rank kya hoga")
+@app.choices(rank=[app.Choice(name=r, value=r) for r in STAFF_RANKS])
+async def addstaff_cmd(interaction: dc.Interaction, user: dc.Member, rank: app.Choice[str]):
+    if not is_boss(interaction):
+        return await interaction.response.send_message("❌ Ye sirf Owner/Admin kar sakta hai.", ephemeral=True)
+    if get_staff(user.id):
+        staff_col.update_one({"_id": str(user.id)}, {"$set": {"rank": rank.value, "name": user.display_name}})
+        return await interaction.response.send_message(f"✅ {user.mention} ka rank badal ke **{rank.value}** kar diya.")
+    staff_col.insert_one({"_id": str(user.id), "name": user.display_name, "rank": rank.value,
+                          "points": 0, "messages": 0, "streak": 0, "last_present": None, "duty_start": None, "duty_minutes": 0})
+    await interaction.response.send_message(f"🎉 {user.mention} ab **{rank.value}** ban gaya hai!")
+
+@bot.tree.command(name="removestaff", description="Kisi ko staff se hatana")
+async def removestaff_cmd(interaction: dc.Interaction, user: dc.Member):
+    if not is_boss(interaction):
+        return await interaction.response.send_message("❌ Ye sirf Owner/Admin kar sakta hai.", ephemeral=True)
+    r = staff_col.delete_one({"_id": str(user.id)})
+    if r.deleted_count:
+        await interaction.response.send_message(f"✅ {user.mention} ko staff se hata diya.")
+    else:
+        await interaction.response.send_message("Ye banda staff hai hi nahi.", ephemeral=True)
+
+@bot.tree.command(name="stafflist", description="Saare staff ki list")
+async def stafflist_cmd(interaction: dc.Interaction):
+    rows = list(staff_col.find().sort("points", -1))
+    if not rows:
+        return await interaction.response.send_message("Abhi koi staff nahi hai. `/addstaff` se jodo.", ephemeral=True)
+    em = dc.Embed(title="👥 STAFF LIST", color=0xf1c40f)
+    text = ""
+    for i, s in enumerate(rows, 1):
+        text += f"**{i}.** <@{s['_id']}> - {s['rank']} | Level {staff_level(s['points'])} | {s['points']} points\n"
+    em.description = text
+    await interaction.response.send_message(embed=em)
+
+@bot.tree.command(name="mypoints", description="Apne staff points dekho")
+async def mypoints_cmd(interaction: dc.Interaction):
+    s = get_staff(interaction.user.id)
+    if not s:
+        return await interaction.response.send_message("❌ Tu staff nahi hai.", ephemeral=True)
+    lvl = staff_level(s["points"])
+    need = 100 * lvl * lvl - s["points"]
+    em = dc.Embed(title=f"⭐ {interaction.user.display_name}", color=0x2ecc71)
+    em.add_field(name="Rank", value=s["rank"], inline=True)
+    em.add_field(name="Level", value=str(lvl), inline=True)
+    em.add_field(name="Points", value=str(s["points"]), inline=True)
+    em.add_field(name="Agla Level", value=f"{need} points aur chahiye", inline=True)
+    em.add_field(name="Streak", value=f"{s.get('streak',0)} din 🔥", inline=True)
+    em.add_field(name="Messages", value=str(s.get("messages",0)), inline=True)
+    await interaction.response.send_message(embed=em, ephemeral=True)
+
+@bot.tree.command(name="givepoints", description="Staff ko points dena")
+@app.describe(user="Kisko dene hain", points="Kitne points", reason="Kis kaam ke liye")
+async def givepoints_cmd(interaction: dc.Interaction, user: dc.Member, points: int, reason: str = "Achha kaam"):
+    me = get_staff(interaction.user.id)
+    if not is_boss(interaction) and not (me and me["rank"] in ["Staff Head", "Admin"]):
+        return await interaction.response.send_message("❌ Ye sirf Owner, Admin ya Staff Head kar sakta hai.", ephemeral=True)
+    if not get_staff(user.id):
+        return await interaction.response.send_message("❌ Ye banda staff nahi hai.", ephemeral=True)
+    staff_col.update_one({"_id": str(user.id)}, {"$inc": {"points": points}})
+    await interaction.response.send_message(f"⭐ {user.mention} ko **+{points} points** mile! Wajah: {reason}")
+
+@bot.tree.command(name="removepoints", description="Staff ke points kaatna")
+async def removepoints_cmd(interaction: dc.Interaction, user: dc.Member, points: int, reason: str = "Galti"):
+    if not is_boss(interaction):
+        return await interaction.response.send_message("❌ Ye sirf Owner/Admin kar sakta hai.", ephemeral=True)
+    if not get_staff(user.id):
+        return await interaction.response.send_message("❌ Ye banda staff nahi hai.", ephemeral=True)
+    staff_col.update_one({"_id": str(user.id)}, {"$inc": {"points": -points}})
+    await interaction.response.send_message(f"⚠️ {user.mention} ke **-{points} points** kate. Wajah: {reason}")
+
+@bot.tree.command(name="stafftop", description="Staff leaderboard")
+async def stafftop_cmd(interaction: dc.Interaction):
+    rows = list(staff_col.find().sort("points", -1).limit(10))
+    if not rows:
+        return await interaction.response.send_message("Abhi koi staff nahi hai.", ephemeral=True)
+    medal = ["🥇", "🥈", "🥉"]
+    text = ""
+    for i, s in enumerate(rows):
+        m = medal[i] if i < 3 else f"**{i+1}.**"
+        text += f"{m} <@{s['_id']}> - Level {staff_level(s['points'])} | {s['points']} points\n"
+    em = dc.Embed(title="🏆 STAFF LEADERBOARD", description=text, color=0xf1c40f)
+    await interaction.response.send_message(embed=em)
+
+@bot.listen("on_message")
+async def staff_message_points(message):
+    if message.author.bot or not message.guild:
+        return
+    s = get_staff(message.author.id)
+    if not s:
+        return
+    now = dt.datetime.now(dt.timezone.utc).timestamp()
+    if now - staff_msg_cooldown.get(message.author.id, 0) < 60:
+        staff_col.update_one({"_id": str(message.author.id)}, {"$inc": {"messages": 1}})
+        return
+    staff_msg_cooldown[message.author.id] = now
+    old_lvl = staff_level(s["points"])
+    staff_col.update_one({"_id": str(message.author.id)}, {"$inc": {"points": 2, "messages": 1}})
+    new_lvl = staff_level(s["points"] + 2)
+    if new_lvl > old_lvl:
+        await message.channel.send(f"🎉 {message.author.mention} **Level {new_lvl}** par pahuch gaya!")
+# ============ STAFF SYSTEM PART 1 KHATAM ============    
 bot.run(os.getenv("DISCORD_TOKEN"))
