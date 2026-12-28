@@ -836,127 +836,231 @@ async def close_ticket(ctx):
     await ctx.send("🔒 Ticket 5 sec me band ho raha hai...")
     await discord.utils.sleep(5)
     await ctx.channel.delete()
-# ============ STAFF SYSTEM PART 1 ============
+# ============ STAFF SYSTEM (HAR SERVER ALAG) ============
+from PIL import Image, ImageDraw, ImageFont
+import io
+import requests as http_req
+
 staff_col = db["staff"]
 attendance_col = db["attendance"]
-staff_msg_cooldown = {}
+settings_col = db["settings"]
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 
-STAFF_RANKS = ["Trial Staff", "Staff", "Senior Staff", "Staff Head", "Admin"]
+RANKS = ["Trial Staff", "Staff", "Senior Staff", "Mod", "Admin", "Manager", "Owner"]
 
-def staff_level(points):
-    lvl = 1
-    while points >= 100 * lvl * lvl:
-        lvl += 1
-    return lvl
+def today_ist():
+    return dt.datetime.now(IST).date()
 
-def get_staff(user_id):
-    return staff_col.find_one({"_id": str(user_id)})
+def get_staff(guild_id, user_id):
+    return staff_col.find_one({"_id": f"{guild_id}_{user_id}"})
 
 def is_boss(interaction):
     return interaction.user.id == interaction.guild.owner_id or interaction.user.guild_permissions.administrator
 
-@bot.tree.command(name="addstaff", description="Kisi ko staff banana")
-@dc.app_commands.describe(user="Kisko staff banana hai", rank="Uska rank kya hoga")
-@dc.app_commands.choices(rank=[dc.app_commands.Choice(name=r, value=r) for r in STAFF_RANKS])
-async def addstaff_cmd(interaction: dc.Interaction, user: dc.Member, rank: dc.app_commands.Choice[str]):
+@bot.tree.command(name="addstaff", description="Staff jodna (sirf Owner/Admin)")
+@app_commands.describe(member="Kise staff banana hai", rank="Uska rank")
+@app_commands.choices(rank=[app_commands.Choice(name=r, value=r) for r in RANKS])
+async def addstaff_cmd(interaction: dc.Interaction, member: dc.Member, rank: app_commands.Choice[str]):
     if not is_boss(interaction):
         return await interaction.response.send_message("❌ Ye sirf Owner/Admin kar sakta hai.", ephemeral=True)
-    if get_staff(user.id):
-        staff_col.update_one({"_id": str(user.id)}, {"$set": {"rank": rank.value, "name": user.display_name}})
-        return await interaction.response.send_message(f"✅ {user.mention} ka rank badal ke **{rank.value}** kar diya.")
-    staff_col.insert_one({"_id": str(user.id), "name": user.display_name, "rank": rank.value,
-                          "points": 0, "messages": 0, "streak": 0, "last_present": None, "duty_start": None, "duty_minutes": 0})
-    await interaction.response.send_message(f"🎉 {user.mention} ab **{rank.value}** ban gaya hai!")
+    if member.bot:
+        return await interaction.response.send_message("❌ Bot ko staff nahi bana sakte.", ephemeral=True)
+    if get_staff(interaction.guild.id, member.id):
+        return await interaction.response.send_message(f"⚠️ {member.mention} pehle se staff hai.", ephemeral=True)
+    staff_col.insert_one({
+        "_id": f"{interaction.guild.id}_{member.id}",
+        "guild_id": str(interaction.guild.id),
+        "user_id": str(member.id),
+        "name": member.display_name,
+        "rank": rank.value,
+        "points": 0,
+        "streak": 0,
+        "last_present": "",
+        "joined": str(today_ist()),
+    })
+    await interaction.response.send_message(f"✅ {member.mention} ab **{rank.value}** hai. Welcome to the team! 🎉")
+    await update_panel(interaction.guild)
 
-@bot.tree.command(name="removestaff", description="Kisi ko staff se hatana")
-async def removestaff_cmd(interaction: dc.Interaction, user: dc.Member):
+@bot.tree.command(name="removestaff", description="Staff hatana (sirf Owner/Admin)")
+async def removestaff_cmd(interaction: dc.Interaction, member: dc.Member):
     if not is_boss(interaction):
         return await interaction.response.send_message("❌ Ye sirf Owner/Admin kar sakta hai.", ephemeral=True)
-    r = staff_col.delete_one({"_id": str(user.id)})
-    if r.deleted_count:
-        await interaction.response.send_message(f"✅ {user.mention} ko staff se hata diya.")
-    else:
-        await interaction.response.send_message("Ye banda staff hai hi nahi.", ephemeral=True)
+    res = staff_col.delete_one({"_id": f"{interaction.guild.id}_{member.id}"})
+    if res.deleted_count == 0:
+        return await interaction.response.send_message(f"⚠️ {member.mention} staff hai hi nahi.", ephemeral=True)
+    await interaction.response.send_message(f"🗑️ {member.mention} ko staff se hata diya.")
+    await update_panel(interaction.guild)
 
-@bot.tree.command(name="stafflist", description="Saare staff ki list")
+@bot.tree.command(name="setrank", description="Staff ka rank badalna (sirf Owner/Admin)")
+@app_commands.choices(rank=[app_commands.Choice(name=r, value=r) for r in RANKS])
+async def setrank_cmd(interaction: dc.Interaction, member: dc.Member, rank: app_commands.Choice[str]):
+    if not is_boss(interaction):
+        return await interaction.response.send_message("❌ Ye sirf Owner/Admin kar sakta hai.", ephemeral=True)
+    if not get_staff(interaction.guild.id, member.id):
+        return await interaction.response.send_message(f"⚠️ {member.mention} staff nahi hai, pehle /addstaff karo.", ephemeral=True)
+    staff_col.update_one({"_id": f"{interaction.guild.id}_{member.id}"}, {"$set": {"rank": rank.value}})
+    await interaction.response.send_message(f"⬆️ {member.mention} ka rank ab **{rank.value}** hai.")
+    await update_panel(interaction.guild)
+
+@bot.tree.command(name="stafflist", description="Is server ke saare staff")
 async def stafflist_cmd(interaction: dc.Interaction):
-    rows = list(staff_col.find().sort("points", -1))
+    rows = list(staff_col.find({"guild_id": str(interaction.guild.id)}).sort("points", -1))
     if not rows:
-        return await interaction.response.send_message("Abhi koi staff nahi hai. `/addstaff` se jodo.", ephemeral=True)
-    em = dc.Embed(title="👥 STAFF LIST", color=0xf1c40f)
-    text = ""
+        return await interaction.response.send_message("Abhi koi staff nahi hai. `/addstaff` se jodo.")
+    lines = []
     for i, s in enumerate(rows, 1):
-        text += f"**{i}.** <@{s['_id']}> - {s['rank']} | Level {staff_level(s['points'])} | {s['points']} points\n"
-    em.description = text
-    await interaction.response.send_message(embed=em)
+        lines.append(f"**{i}.** <@{s['user_id']}> — {s['rank']} | ⭐ {s['points']} points | 🔥 {s.get('streak', 0)} din")
+    embed = dc.Embed(title="👥 Staff List", description="\n".join(lines), color=0xD4AF37)
+    await interaction.response.send_message(embed=embed)
 
-@bot.tree.command(name="mypoints", description="Apne staff points dekho")
+@bot.tree.command(name="mypoints", description="Apne points aur streak dekho")
 async def mypoints_cmd(interaction: dc.Interaction):
-    s = get_staff(interaction.user.id)
+    s = get_staff(interaction.guild.id, interaction.user.id)
     if not s:
-        return await interaction.response.send_message("❌ Tu staff nahi hai.", ephemeral=True)
-    lvl = staff_level(s["points"])
-    need = 100 * lvl * lvl - s["points"]
-    em = dc.Embed(title=f"⭐ {interaction.user.display_name}", color=0x2ecc71)
-    em.add_field(name="Rank", value=s["rank"], inline=True)
-    em.add_field(name="Level", value=str(lvl), inline=True)
-    em.add_field(name="Points", value=str(s["points"]), inline=True)
-    em.add_field(name="Agla Level", value=f"{need} points aur chahiye", inline=True)
-    em.add_field(name="Streak", value=f"{s.get('streak',0)} din 🔥", inline=True)
-    em.add_field(name="Messages", value=str(s.get("messages",0)), inline=True)
-    await interaction.response.send_message(embed=em, ephemeral=True)
+        return await interaction.response.send_message("❌ Tum is server me staff nahi ho.", ephemeral=True)
+    embed = dc.Embed(title=f"⭐ {interaction.user.display_name}", color=0xD4AF37)
+    embed.add_field(name="Rank", value=s["rank"])
+    embed.add_field(name="Points", value=str(s["points"]))
+    embed.add_field(name="Streak", value=f"🔥 {s.get('streak', 0)} din")
+    embed.set_thumbnail(url=interaction.user.display_avatar.url)
+    await interaction.response.send_message(embed=embed, ephemeral=True)
 
-@bot.tree.command(name="givepoints", description="Staff ko points dena")
-@dc.app_commands.describe(user="Kisko dene hain", points="Kitne points", reason="Kis kaam ke liye")
-async def givepoints_cmd(interaction: dc.Interaction, user: dc.Member, points: int, reason: str = "Achha kaam"):
-    me = get_staff(interaction.user.id)
-    if not is_boss(interaction) and not (me and me["rank"] in ["Staff Head", "Admin"]):
-        return await interaction.response.send_message("❌ Ye sirf Owner, Admin ya Staff Head kar sakta hai.", ephemeral=True)
-    if not get_staff(user.id):
-        return await interaction.response.send_message("❌ Ye banda staff nahi hai.", ephemeral=True)
-    staff_col.update_one({"_id": str(user.id)}, {"$inc": {"points": points}})
-    await interaction.response.send_message(f"⭐ {user.mention} ko **+{points} points** mile! Wajah: {reason}")
-
-@bot.tree.command(name="removepoints", description="Staff ke points kaatna")
-async def removepoints_cmd(interaction: dc.Interaction, user: dc.Member, points: int, reason: str = "Galti"):
-    if not is_boss(interaction):
-        return await interaction.response.send_message("❌ Ye sirf Owner/Admin kar sakta hai.", ephemeral=True)
-    if not get_staff(user.id):
-        return await interaction.response.send_message("❌ Ye banda staff nahi hai.", ephemeral=True)
-    staff_col.update_one({"_id": str(user.id)}, {"$inc": {"points": -points}})
-    await interaction.response.send_message(f"⚠️ {user.mention} ke **-{points} points** kate. Wajah: {reason}")
-
-@bot.tree.command(name="stafftop", description="Staff leaderboard")
-async def stafftop_cmd(interaction: dc.Interaction):
-    rows = list(staff_col.find().sort("points", -1).limit(10))
+@bot.tree.command(name="topstaff", description="Points me sabse aage wale staff")
+async def topstaff_cmd(interaction: dc.Interaction):
+    rows = list(staff_col.find({"guild_id": str(interaction.guild.id)}).sort("points", -1).limit(10))
     if not rows:
-        return await interaction.response.send_message("Abhi koi staff nahi hai.", ephemeral=True)
-    medal = ["🥇", "🥈", "🥉"]
-    text = ""
+        return await interaction.response.send_message("Abhi koi staff nahi hai.")
+    medals = ["🥇", "🥈", "🥉"]
+    lines = []
     for i, s in enumerate(rows):
-        m = medal[i] if i < 3 else f"**{i+1}.**"
-        text += f"{m} <@{s['_id']}> - Level {staff_level(s['points'])} | {s['points']} points\n"
-    em = dc.Embed(title="🏆 STAFF LEADERBOARD", description=text, color=0xf1c40f)
-    await interaction.response.send_message(embed=em)
+        medal = medals[i] if i < 3 else f"**{i+1}.**"
+        lines.append(f"{medal} <@{s['user_id']}> — ⭐ {s['points']} points")
+    embed = dc.Embed(title="🏆 Top Staff", description="\n".join(lines), color=0xD4AF37)
+    await interaction.response.send_message(embed=embed)
 
 @bot.listen("on_message")
 async def staff_message_points(message):
     if message.author.bot or not message.guild:
         return
-    s = get_staff(message.author.id)
+    if get_staff(message.guild.id, message.author.id):
+        staff_col.update_one({"_id": f"{message.guild.id}_{message.author.id}"}, {"$inc": {"points": 1}})
+
+# ---------- Attendance Panel ----------
+def panel_font(size):
+    try:
+        return ImageFont.load_default(size=size)
+    except:
+        return ImageFont.load_default()
+
+def make_panel_image(rows, date_text, server_name):
+    W = 900
+    H = 150 + max(len(rows), 1) * 78 + 30
+    img = Image.new("RGB", (W, H), (18, 18, 18))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, W-1, H-1], outline=(212, 175, 55), width=4)
+    d.text((40, 30), "STAFF ATTENDANCE", font=panel_font(36), fill=(212, 175, 55))
+    d.text((40, 82), f"{server_name[:30]}  |  {date_text}", font=panel_font(24), fill=(180, 180, 180))
+    y = 150
+    if not rows:
+        d.text((40, y), "No staff added yet. Use /addstaff", font=panel_font(26), fill=(255, 255, 255))
+    for r in rows:
+        try:
+            data = http_req.get(r["avatar"], timeout=5).content
+            av = Image.open(io.BytesIO(data)).convert("RGB").resize((56, 56))
+        except:
+            av = Image.new("RGB", (56, 56), (80, 80, 80))
+        mask = Image.new("L", (56, 56), 0)
+        ImageDraw.Draw(mask).ellipse([0, 0, 56, 56], fill=255)
+        img.paste(av, (40, y), mask)
+        d.text((115, y + 2), r["name"][:24], font=panel_font(28), fill=(255, 255, 255))
+        d.text((115, y + 36), r["rank"], font=panel_font(20), fill=(160, 160, 160))
+        if r["status"] == "present":
+            txt, col = f"PRESENT  {r['time']}", (46, 204, 113)
+        elif r["status"] == "leave":
+            txt, col = "ON LEAVE", (241, 196, 15)
+        else:
+            txt, col = "ABSENT", (231, 76, 60)
+        tw = d.textlength(txt, font=panel_font(26))
+        d.text((W - 40 - tw, y + 14), txt, font=panel_font(26), fill=col)
+        y += 78
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    buf.seek(0)
+    return buf
+
+async def update_panel(guild):
+    cfg = settings_col.find_one({"_id": f"panel_{guild.id}"})
+    if not cfg:
+        return
+    try:
+        channel = guild.get_channel(cfg["channel_id"]) or await guild.fetch_channel(cfg["channel_id"])
+        msg = await channel.fetch_message(cfg["message_id"])
+    except:
+        return
+    today = str(today_ist())
+    rows = []
+    for s in staff_col.find({"guild_id": str(guild.id)}).sort("points", -1):
+        member = guild.get_member(int(s["user_id"]))
+        att = attendance_col.find_one({"_id": f"{guild.id}_{today}_{s['user_id']}"})
+        rows.append({
+            "name": member.display_name if member else s["name"],
+            "rank": s["rank"],
+            "avatar": str(member.display_avatar.url) if member else "",
+            "status": att["status"] if att else "absent",
+            "time": att.get("time", "") if att else "",
+        })
+    date_text = today_ist().strftime("%A, %d %B %Y")
+    buf = await asyncio.to_thread(make_panel_image, rows, date_text, guild.name)
+    await msg.edit(content=None, embed=None, attachments=[dc.File(buf, filename="attendance.png")], view=AttendanceView())
+
+async def mark_attendance(interaction, status):
+    s = get_staff(interaction.guild.id, interaction.user.id)
     if not s:
-        return
-    now = dt.datetime.now(dt.timezone.utc).timestamp()
-    if now - staff_msg_cooldown.get(message.author.id, 0) < 60:
-        staff_col.update_one({"_id": str(message.author.id)}, {"$inc": {"messages": 1}})
-        return
-    staff_msg_cooldown[message.author.id] = now
-    old_lvl = staff_level(s["points"])
-    staff_col.update_one({"_id": str(message.author.id)}, {"$inc": {"points": 2, "messages": 1}})
-    new_lvl = staff_level(s["points"] + 2)
-    if new_lvl > old_lvl:
-        await message.channel.send(f"🎉 {message.author.mention} **Level {new_lvl}** par pahuch gaya!")
-# ============ STAFF SYSTEM PART 1 KHATAM ============    
+        return await interaction.response.send_message("❌ You are not staff in this server.", ephemeral=True)
+    today = today_ist()
+    key = f"{interaction.guild.id}_{today}_{interaction.user.id}"
+    old = attendance_col.find_one({"_id": key})
+    if old:
+        return await interaction.response.send_message(f"⚠️ Your attendance is already marked today: **{old['status'].upper()}**", ephemeral=True)
+    now_text = dt.datetime.now(IST).strftime("%I:%M %p")
+    attendance_col.insert_one({"_id": key, "guild_id": str(interaction.guild.id), "date": str(today),
+                               "user_id": str(interaction.user.id), "status": status, "time": now_text})
+    if status == "present":
+        yesterday = str(today - dt.timedelta(days=1))
+        streak = s.get("streak", 0) + 1 if s.get("last_present") == yesterday else 1
+        bonus = 100 if streak % 7 == 0 else 0
+        staff_col.update_one({"_id": f"{interaction.guild.id}_{interaction.user.id}"},
+                             {"$inc": {"points": 20 + bonus}, "$set": {"streak": streak, "last_present": str(today)}})
+        msg = f"✅ Attendance marked! **+20 points** | Streak: **{streak} days** 🔥"
+        if bonus:
+            msg += f"\n🎁 7 day streak bonus: **+{bonus} points**"
+    else:
+        msg = "🟡 Leave applied for today. No points will be deducted."
+    await interaction.response.send_message(msg, ephemeral=True)
+    await update_panel(interaction.guild)
+
+class AttendanceView(dc.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+    @dc.ui.button(label="Mark Attendance", emoji="🖐️", style=dc.ButtonStyle.green, custom_id="staff_present_btn")
+    async def present_btn(self, interaction: dc.Interaction, button: dc.ui.Button):
+        await mark_attendance(interaction, "present")
+
+    @dc.ui.button(label="Apply Leave", emoji="🟡", style=dc.ButtonStyle.grey, custom_id="staff_leave_btn")
+    async def leave_btn(self, interaction: dc.Interaction, button: dc.ui.Button):
+        await mark_attendance(interaction, "leave")
+
+@bot.tree.command(name="attendancepanel", description="Attendance panel banana (sirf Owner/Admin)")
+async def attendancepanel_cmd(interaction: dc.Interaction):
+    if not is_boss(interaction):
+        return await interaction.response.send_message("❌ Ye sirf Owner/Admin kar sakta hai.", ephemeral=True)
+    await interaction.response.send_message("Panel ban raha hai...", ephemeral=True)
+    msg = await interaction.channel.send("🖐️ Loading attendance panel...", view=AttendanceView())
+    settings_col.update_one({"_id": f"panel_{interaction.guild.id}"},
+                            {"$set": {"channel_id": interaction.channel.id, "message_id": msg.id}}, upsert=True)
+    await update_panel(interaction.guild)
+# ============ STAFF SYSTEM KHATAM ============    
 # ============ STAFF SYSTEM PART 2: ATTENDANCE PANEL ============
 from PIL import Image, ImageDraw, ImageFont
 import io
