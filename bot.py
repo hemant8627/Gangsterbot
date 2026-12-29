@@ -7,7 +7,7 @@ import threading
 import time
 
 import discord as dc
-from discord.ext import commands
+from discord.ext import commands, tasks
 from discord import app_commands
 from flask import Flask, request, jsonify
 
@@ -316,6 +316,8 @@ async def on_ready():
     bot.add_view(TicketButtons())
     bot.add_view(TicketOpenView())
     bot.add_view(AttendanceView())
+    if not midnight_panel.is_running():
+        midnight_panel.start()
     await bot.change_presence(activity=dc.Game(name="!helpme | Gangster Life"))
     try:
         synced = await bot.tree.sync()
@@ -1106,7 +1108,43 @@ async def update_panel(guild):
     date_text = today_ist().strftime("%A, %d %B %Y")
     buf = await asyncio.to_thread(make_panel_image, rows, date_text, guild.name)
     await msg.edit(content=None, embed=None, attachments=[dc.File(buf, filename="attendance.png")], view=AttendanceView())
+async def send_new_panel(guild):
+    cfg = settings_col.find_one({"_id": f"panel_{guild.id}"})
+    if not cfg:
+        return
+    try:
+        channel = guild.get_channel(cfg["channel_id"]) or await guild.fetch_channel(cfg["channel_id"])
+    except:
+        return
 
+    # purane panel ke button band, photo waisi hi rahegi
+    try:
+        old_msg = await channel.fetch_message(cfg["message_id"])
+        await old_msg.edit(view=None)
+    except:
+        pass
+
+    # naya panel
+    msg = await channel.send("⏳ Loading attendance panel...", view=AttendanceView())
+    settings_col.update_one(
+        {"_id": f"panel_{guild.id}"},
+        {"$set": {"channel_id": channel.id, "message_id": msg.id}},
+        upsert=True
+    )
+    await update_panel(guild)
+
+@tasks.loop(time=dt.time(hour=0, minute=0, tzinfo=IST))
+async def midnight_panel():
+    for cfg in settings_col.find({"_id": {"$regex": "^panel_"}}):
+        guild_id = int(cfg["_id"].split("_")[1])
+        guild = bot.get_guild(guild_id)
+        if guild:
+            await send_new_panel(guild)
+    print("Naya panel aa gaya")
+
+@midnight_panel.before_loop
+async def before_midnight():
+    await bot.wait_until_ready()
 async def mark_attendance(interaction, status):
     s = get_staff(interaction.guild.id, interaction.user.id)
     if not s:
