@@ -372,12 +372,12 @@ def make_question():
             scrambled = "".join(letters)
             if scrambled != word:
                 break
-        return "Scramble", f"Ulta-pulta shabd sahi karo: **{scrambled.upper()}**", [word]
+                return "Scramble", f"Unscramble the word: **{scrambled.upper()}**", [word]
 
     start = random.randint(2, 20)
     step = random.randint(2, 9)
     seq = [start + step * i for i in range(4)]
-    return "Number Series", f"Agla number kya hoga?\n{seq[0]}, {seq[1]}, {seq[2]}, {seq[3]}, ?", [str(seq[3] + step)]
+        return "Number Series", f"What comes next?\n{seq[0]}, {seq[1]}, {seq[2]}, {seq[3]}, ?", [str(seq[3] + step)]
 
 def normalize_answer(text):
     return "".join(ch for ch in text.lower().strip() if ch.isalnum() or ch == " ").strip()
@@ -394,10 +394,20 @@ async def run_quest(channel):
         qtype, question, answers = make_question()
         answers = [normalize_answer(a) for a in answers]
 
-        embed = dc.Embed(title="💰 Chat Quest", color=color)
-        embed.add_field(name=qtype, value=question, inline=False)
-        embed.add_field(name="Rarity", value=f"{rarity} • {reward} G Coins", inline=False)
-        embed.set_footer(text="Sabse pehle sahi jawab do • 1 minute hai")
+                icons = {"Common": "📦", "Rare": "💎", "Epic": "👑"}
+        titles = {"Maths": "🧮 Maths", "Emoji Equation": "🍃 Emoji Equation",
+                  "Scramble": "🔤 Scramble", "Number Series": "🔢 Number Series"}
+
+        embed = dc.Embed(
+            title=titles.get(qtype, qtype),
+            description=f"First correct answer wins!\n\n**{question}**",
+            color=color
+        )
+        embed.set_author(name="💰 Kaun Banega Crorepati 💰", icon_url=bot.user.display_avatar.url)
+        embed.add_field(name="🎲 Rarity", value=f"{icons[rarity]} {rarity}", inline=True)
+        embed.add_field(name="🏆 Reward", value=f"💰 {reward}", inline=True)
+        embed.add_field(name="⏳ Time", value="60 sec", inline=True)
+        embed.set_footer(text="GANGSTER Chat Quest")
         msg = await channel.send(embed=embed)
 
         def check(m):
@@ -408,7 +418,7 @@ async def run_quest(channel):
             winner_msg = await bot.wait_for("message", check=check, timeout=60)
         except asyncio.TimeoutError:
             embed.color = 0xe74c3c
-            embed.set_footer(text=f"Expired • Sahi jawab tha: {answers[0]}")
+                        embed.set_footer(text=f"Expired • The correct answer was: {answers[0]}")
             await msg.edit(embed=embed)
             return
 
@@ -418,9 +428,9 @@ async def run_quest(channel):
         save_user(u)
 
         embed.color = 0x2ecc71
-        embed.set_footer(text=f"Jeet gaya: {winner_msg.author.display_name} • +{reward} G Coins")
+                embed.set_footer(text=f"Won by {winner_msg.author.display_name} • +{reward} G Coins")
         await msg.edit(embed=embed)
-        await channel.send(f"🎉 {winner_msg.author.mention} ne sahi jawab diya aur **{reward} G Coins** jeet liye!")
+                await channel.send(f"👑 **{winner_msg.author.mention} looted the crate!**\n💰 +**{reward} G Coins** added to your balance. Be faster next time 😎")
     finally:
         active_quests.discard(channel.id)
 
@@ -432,7 +442,7 @@ async def setquestchannel(ctx):
         {"$set": {"channel_id": ctx.channel.id}},
         upsert=True
     )
-    await ctx.send(f"✅ Chat Quest ab {ctx.channel.mention} me aayega. Pehla quest 30-90 minute ke beech kabhi bhi aa sakta hai.")
+        await ctx.send(f"✅ Chat Quest will now appear in {ctx.channel.mention}. The first quest can drop anytime in the next 30-90 minutes.")
 
 @bot.command()
 @commands.has_permissions(administrator=True)
