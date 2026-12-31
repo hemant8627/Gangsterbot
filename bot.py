@@ -380,8 +380,7 @@ def make_question():
     return "Number Series", f"What comes next?\n{seq[0]}, {seq[1]}, {seq[2]}, {seq[3]}, ?", [str(seq[3] + step)]
 
 if True:
-        pass
-
+        
     async def run_quest(channel):
         if channel.id in active_quests:
             return
