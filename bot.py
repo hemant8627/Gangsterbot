@@ -392,7 +392,7 @@ if True:
             )[0]
             reward = {"Common": 50, "Rare": 150, "Epic": 500}[rarity]
             qtype, question, answers = make_question()
-            print("QUEST Q", qtype, question, answers, flush=True)
+            
             icons = {"Common": "📦", "Rare": "💎", "Epic": "👑"}
             titles = {"Maths": "🧮 Maths", "Emoji Equation": "🍃 Emoji Equation",
                       "Scramble": "🔤 Scramble", "Number Series": "🔢 Number Series"}
