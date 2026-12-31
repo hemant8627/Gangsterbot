@@ -318,13 +318,134 @@ async def on_ready():
     bot.add_view(AttendanceView())
     if not midnight_panel.is_running():
         midnight_panel.start()
+    if not quest_loop.is_running():
+        quest_loop.start()       
     await bot.change_presence(activity=dc.Game(name="!helpme | Gangster Life"))
     try:
         synced = await bot.tree.sync()
         print(f"Synced {len(synced)} commands")
     except Exception as e:
         print(e)    
+import random
+import asyncio
 
+quest_col = db['quest_config']
+active_quests = set()
+
+QUEST_WORDS = ["apple", "banana", "mango", "tiger", "lion", "elephant", "monkey",
+    "school", "teacher", "friend", "family", "computer", "mobile", "cricket",
+    "football", "music", "dance", "happy", "water", "fire", "earth", "planet",
+    "rocket", "diamond", "golden", "silver", "dragon", "wizard", "castle",
+    "jungle", "river", "mountain", "ocean", "island", "village", "market",
+    "garden", "flower", "butterfly", "rainbow", "thunder", "winter", "summer",
+    "morning", "evening", "holiday", "birthday", "chocolate", "pizza", "burger",
+    "minecraft", "creeper", "zombie", "skeleton", "enchant", "nether"]
+
+def make_question():
+    qtype = random.choice(["maths", "maths", "emoji", "emoji", "scramble", "series"])
+
+    if qtype == "maths":
+        op = random.choice(["+", "-", "x", "div"])
+        if op == "+":
+            a, b = random.randint(15, 99), random.randint(15, 99)
+            return "Maths", f"{a} + {b} = ?", [str(a + b)]
+        if op == "-":
+            a, b = random.randint(30, 150), random.randint(10, 29)
+            return "Maths", f"{a} - {b} = ?", [str(a - b)]
+        if op == "x":
+            a, b = random.randint(3, 15), random.randint(3, 12)
+            return "Maths", f"{a} x {b} = ?", [str(a * b)]
+        b = random.randint(3, 12)
+        ans = random.randint(3, 15)
+        return "Maths", f"{b * ans} ÷ {b} = ?", [str(ans)]
+
+    if qtype == "emoji":
+        e1, e2 = random.sample(["🍎", "🍌", "🐶", "🐱", "⭐", "🌙", "🚗", "🚲", "🍕", "🍔", "🎈", "🍇"], 2)
+        a, b = random.randint(2, 12), random.randint(2, 12)
+        return "Emoji Equation", f"{e1} + {e1} = {a * 2}\n{e1} + {e2} = {a + b}\n{e2} = ?", [str(b)]
+
+    if qtype == "scramble":
+        word = random.choice(QUEST_WORDS)
+        letters = list(word)
+        while True:
+            random.shuffle(letters)
+            scrambled = "".join(letters)
+            if scrambled != word:
+                break
+        return "Scramble", f"Ulta-pulta shabd sahi karo: **{scrambled.upper()}**", [word]
+
+    start = random.randint(2, 20)
+    step = random.randint(2, 9)
+    seq = [start + step * i for i in range(4)]
+    return "Number Series", f"Agla number kya hoga?\n{seq[0]}, {seq[1]}, {seq[2]}, {seq[3]}, ?", [str(seq[3] + step)]
+
+def normalize_answer(text):
+    return "".join(ch for ch in text.lower().strip() if ch.isalnum() or ch == " ").strip()
+
+async def run_quest(channel):
+    if channel.id in active_quests:
+        return
+    active_quests.add(channel.id)
+    try:
+        rarity, reward, color = random.choices(
+            [("Common", 100, 0x95a5a6), ("Rare", 300, 0x3498db), ("Epic", 1000, 0x9b59b6)],
+            weights=[70, 25, 5]
+        )[0]
+        qtype, question, answers = make_question()
+        answers = [normalize_answer(a) for a in answers]
+
+        embed = dc.Embed(title="💰 Chat Quest", color=color)
+        embed.add_field(name=qtype, value=question, inline=False)
+        embed.add_field(name="Rarity", value=f"{rarity} • {reward} G Coins", inline=False)
+        embed.set_footer(text="Sabse pehle sahi jawab do • 1 minute hai")
+        msg = await channel.send(embed=embed)
+
+        def check(m):
+            return (m.channel.id == channel.id and not m.author.bot
+                    and normalize_answer(m.content) in answers)
+
+        try:
+            winner_msg = await bot.wait_for("message", check=check, timeout=60)
+        except asyncio.TimeoutError:
+            embed.color = 0xe74c3c
+            embed.set_footer(text=f"Expired • Sahi jawab tha: {answers[0]}")
+            await msg.edit(embed=embed)
+            return
+
+        u = await asyncio.to_thread(get_user, winner_msg.author.id)
+        u["coins"] = u.get("coins", 0) + reward
+        u["weekly_earnings"] = u.get("weekly_earnings", 0) + reward
+        save_user(u)
+
+        embed.color = 0x2ecc71
+        embed.set_footer(text=f"Jeet gaya: {winner_msg.author.display_name} • +{reward} G Coins")
+        await msg.edit(embed=embed)
+        await channel.send(f"🎉 {winner_msg.author.mention} ne sahi jawab diya aur **{reward} G Coins** jeet liye!")
+    finally:
+        active_quests.discard(channel.id)
+
+@bot.command()
+@commands.has_permissions(administrator=True)
+async def setquestchannel(ctx):
+    quest_col.update_one(
+        {"_id": str(ctx.guild.id)},
+        {"$set": {"channel_id": ctx.channel.id}},
+        upsert=True
+    )
+    await ctx.send(f"✅ Chat Quest ab {ctx.channel.mention} me aayega. Pehla quest 30-90 minute ke beech kabhi bhi aa sakta hai.")
+
+@bot.command()
+@commands.has_permissions(administrator=True)
+async def questnow(ctx):
+    await run_quest(ctx.channel)
+
+@tasks.loop(seconds=1)
+async def quest_loop():
+    await asyncio.sleep(random.randint(1800, 5400))
+    for cfg in quest_col.find():
+        channel = bot.get_channel(cfg.get("channel_id"))
+        if channel:
+            asyncio.create_task(run_quest(channel))
 # ============ ECONOMY SYSTEM ============
 @bot.command()
 async def ping(ctx):
