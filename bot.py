@@ -382,57 +382,54 @@ def make_question():
 def normalize_answer(text):
     return "".join(ch for ch in text.lower().strip() if ch.isalnum() or ch == " ").strip()
 
-async def run_quest(channel):
-    if channel.id in active_quests:
-        return
-    active_quests.add(channel.id)
-    try:
-        rarity, reward, color = random.choices(
-            [("Common", 100, 0x95a5a6), ("Rare", 300, 0x3498db), ("Epic", 1000, 0x9b59b6)],
-            weights=[70, 25, 5]
-        )[0]
-        qtype, question, answers = make_question()
-        answers = [normalize_answer(a) for a in answers]
-
-                icons = {"Common": "📦", "Rare": "💎", "Epic": "👑"}
-        titles = {"Maths": "🧮 Maths", "Emoji Equation": "🍃 Emoji Equation",
-                  "Scramble": "🔤 Scramble", "Number Series": "🔢 Number Series"}
-
-        embed = dc.Embed(
-            title=titles.get(qtype, qtype),
-            description=f"First correct answer wins!\n\n**{question}**",
-            color=color
-        )
-        embed.set_author(name="💰 Kaun Banega Crorepati 💰", icon_url=bot.user.display_avatar.url)
-        embed.add_field(name="🎲 Rarity", value=f"{icons[rarity]} {rarity}", inline=True)
-        embed.add_field(name="🏆 Reward", value=f"💰 {reward}", inline=True)
-        embed.add_field(name="⏳ Time", value="60 sec", inline=True)
-        embed.set_footer(text="GANGSTER Chat Quest")
-        msg = await channel.send(embed=embed)
-
-        def check(m):
-            return (m.channel.id == channel.id and not m.author.bot
-                    and normalize_answer(m.content) in answers)
-
-        try:
-            winner_msg = await bot.wait_for("message", check=check, timeout=60)
-        except asyncio.TimeoutError:
-            embed.color = 0xe74c3c
-                        embed.set_footer(text=f"Expired • The correct answer was: {answers[0]}")
-            await msg.edit(embed=embed)
+    async def run_quest(channel):
+        if channel.id in active_quests:
             return
+        active_quests.add(channel.id)
+        try:
+            rarity = random.choices(
+                ["Common", "Rare", "Epic"], weights=[70, 25, 5]
+            )[0]
+            reward = {"Common": 50, "Rare": 150, "Epic": 500}[rarity]
+            qtype, question, answers = make_question()
 
-        u = await asyncio.to_thread(get_user, winner_msg.author.id)
-        u["coins"] = u.get("coins", 0) + reward
-        u["weekly_earnings"] = u.get("weekly_earnings", 0) + reward
-        save_user(u)
+            icons = {"Common": "📦", "Rare": "💎", "Epic": "👑"}
+            titles = {"Maths": "🧮 Maths", "Emoji Equation": "🍃 Emoji Equation",
+                      "Scramble": "🔤 Scramble", "Number Series": "🔢 Number Series"}
 
-        embed.color = 0x2ecc71
-                embed.set_footer(text=f"Won by {winner_msg.author.display_name} • +{reward} G Coins")
-        await msg.edit(embed=embed)
-                await channel.send(f"👑 **{winner_msg.author.mention} looted the crate!**\n💰 +**{reward} G Coins** added to your balance. Be faster next time 😎")
-    finally:
-        active_quests.discard(channel.id)
+            embed = dc.Embed(
+                title=titles.get(qtype, qtype),
+                description=f"First correct answer wins!\n\n**{question}**",
+                color={"Common": 0x95A5A6, "Rare": 0x3498DB, "Epic": 0xF1C40F}[rarity]
+            )
+            embed.set_author(name="💰 Kaun Banega Crorepati 💰", icon_url=bot.user.display_avatar.url)
+            embed.add_field(name="🎲 Rarity", value=f"{icons[rarity]} {rarity}", inline=True)
+            embed.add_field(name="🏆 Reward", value=f"💰 {reward}", inline=True)
+            embed.add_field(name="⏳ Time", value="60 sec", inline=True)
+            embed.set_footer(text="GANGSTER Chat Quest")
+            msg = await channel.send(embed=embed)
+
+            def check(m):
+                return (m.channel.id == channel.id and not m.author.bot
+                        and m.content.strip().lower() in answers)
+
+            try:
+                winner_msg = await bot.wait_for("message", check=check, timeout=60)
+            except asyncio.TimeoutError:
+                embed.set_footer(text=f"Expired • The correct answer was: {answers[0]}")
+                await msg.edit(embed=embed)
+                return
+
+            data = load_data()
+            u = get_user(data, str(winner_msg.guild.id), str(winner_msg.author.id))
+            u["coins"] = u.get("coins", 0) + reward
+            save_data(data)
+
+            embed.set_footer(text=f"Won by {winner_msg.author.display_name} • +{reward} G Coins")
+            await msg.edit(embed=embed)
+            await channel.send(f"👑 **{winner_msg.author.mention} looted the crate!**\n💰 +**{reward} G Coins** added to your balance. Be faster next time 😎")
+        finally:
+            active_quests.discard(channel.id)
 
 @bot.command()
 @commands.has_permissions(administrator=True)
