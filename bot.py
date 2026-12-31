@@ -439,7 +439,7 @@ async def setquestchannel(ctx):
         {"$set": {"channel_id": ctx.channel.id}},
         upsert=True
     )
-        await ctx.send(f"✅ Chat Quest will now appear in {ctx.channel.mention}. The first quest can drop anytime in the next 30-90 minutes.")
+    await ctx.send(f"✅ Chat Quest will now appear in {ctx.channel.mention}. The first quest can drop anytime in the next 30-90 minutes.")
 
 @bot.command()
 @commands.has_permissions(administrator=True)
