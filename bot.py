@@ -1320,5 +1320,5 @@ async def attendancepanel_cmd(interaction: dc.Interaction):
                             {"$set": {"channel_id": interaction.channel.id, "message_id": msg.id}}, upsert=True)
     await update_panel(interaction.guild)
 # ============ STAFF SYSTEM KHATAM ============    
-
+print("QUEST CHECK", [k for k in globals() if "quest" in k.lower()])
 bot.run(os.getenv("DISCORD_TOKEN"))
