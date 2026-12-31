@@ -377,7 +377,7 @@ def make_question():
     start = random.randint(2, 20)
     step = random.randint(2, 9)
     seq = [start + step * i for i in range(4)]
-        return "Number Series", f"What comes next?\n{seq[0]}, {seq[1]}, {seq[2]}, {seq[3]}, ?", [str(seq[3] + step)]
+    return "Number Series", f"What comes next?\n{seq[0]}, {seq[1]}, {seq[2]}, {seq[3]}, ?", [str(seq[3] + step)]
 
 def normalize_answer(text):
     return "".join(ch for ch in text.lower().strip() if ch.isalnum() or ch == " ").strip()
