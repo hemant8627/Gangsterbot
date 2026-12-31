@@ -429,7 +429,8 @@ def normalize_answer(text):
             await channel.send(f"👑 **{winner_msg.author.mention} looted the crate!**\n💰 +**{reward} G Coins** added to your balance. Be faster next time 😎")
         finally:
             active_quests.discard(channel.id)
-print("RUN QUEST BAN GAYA", flush=True)
+import builtins
+builtins.run_quest = run_quest
 @bot.command()
 @commands.has_permissions(administrator=True)
 async def setquestchannel(ctx):
