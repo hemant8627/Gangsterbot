@@ -379,8 +379,8 @@ def make_question():
     seq = [start + step * i for i in range(4)]
     return "Number Series", f"What comes next?\n{seq[0]}, {seq[1]}, {seq[2]}, {seq[3]}, ?", [str(seq[3] + step)]
 
-def normalize_answer(text):
-    return "".join(ch for ch in text.lower().strip() if ch.isalnum() or ch == " ").strip()
+if True:
+        pass
 
     async def run_quest(channel):
         if channel.id in active_quests:
@@ -392,7 +392,7 @@ def normalize_answer(text):
             )[0]
             reward = {"Common": 50, "Rare": 150, "Epic": 500}[rarity]
             qtype, question, answers = make_question()
-
+            print("QUEST Q", qtype, question, answers, flush=True)
             icons = {"Common": "📦", "Rare": "💎", "Epic": "👑"}
             titles = {"Maths": "🧮 Maths", "Emoji Equation": "🍃 Emoji Equation",
                       "Scramble": "🔤 Scramble", "Number Series": "🔢 Number Series"}
