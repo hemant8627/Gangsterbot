@@ -420,10 +420,9 @@ def normalize_answer(text):
                 await msg.edit(embed=embed)
                 return
 
-            data = load_data()
-            u = get_user(data, str(winner_msg.guild.id), str(winner_msg.author.id))
-            u["coins"] = u.get("coins", 0) + reward
-            save_data(data)
+            u = await asyncio.to_thread(get_user, winner_msg.author.id)
+            u['coins'] = u.get('coins', 0) + reward
+            save_user(u)
 
             embed.set_footer(text=f"Won by {winner_msg.author.display_name} • +{reward} G Coins")
             await msg.edit(embed=embed)
